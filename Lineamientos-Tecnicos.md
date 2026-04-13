@@ -29,17 +29,22 @@ El sistema debe modelarse respetando estrictamente las siguientes normativas de 
 Para asegurar la calidad del entregable, el equipo adoptará las siguientes prácticas sobre el stack tecnológico definido:
 
 ### Backend (NestJS & TypeORM)
+* **Arquitectura MVC y Principios SOLID:** El backend se estructurará siguiendo el patrón Modelo-Vista-Controlador (adaptado a API REST, donde la "Vista" es la respuesta JSON delegada al Controller). Se aplicarán los principios SOLID, delegando la lógica de negocio en *Services* (inyectables) y la exposición de rutas en *Controllers*, garantizando alta cohesión y bajo acoplamiento.
+* **Uso Intensivo de TypeScript y Decoradores:** Se aprovechará el tipado estricto, interfaces y clases de TypeScript, junto con el uso de decoradores (ej. `@Injectable()`, `@Entity()`) para la configuración de módulos e inyección de dependencias (patrón estructural).
 * **Validación de Entrada (DTOs):** Toda petición entrante debe ser validada usando Data Transfer Objects combinados con `class-validator`. Nunca se debe inyectar el payload directamente a la base de datos.
+* **ORM y Relaciones (TypeORM):** Se utilizará el patrón de diseño *Repository* provisto por TypeORM para abstraer las consultas a PostgreSQL. Se deben mapear correctamente las entidades y sus relaciones (One-to-Many, Many-to-One).
+* **Documentación de la API:** Se implementará **Swagger (OpenAPI)** como herramienta de documentación interactiva. Todos los endpoints, DTOs y posibles respuestas HTTP (200, 400, 401) deben estar decorados para generar una documentación técnica clara y accesible.
 * **Manejo de Transacciones:** Para operaciones complejas se deben utilizar transacciones de TypeORM para asegurar las propiedades ACID de PostgreSQL. Si falla una inserción, se revierte toda la operación.
-* **Hashing de Credenciales:** Las claves de los usuarios **jamás** deben almacenarse en texto plano. Se debe implementar un algoritmo de hashing fuerte (`bcrypt` o `Argon2`).
+* **Hashing de Credenciales:** Las claves de los usuarios jamás deben almacenarse en texto plano. Se debe implementar un algoritmo de hashing fuerte (`bcrypt` o `Argon2`).
 * **Uso de @DeleteDateColumn:** Aprovechar las características de TypeORM para manejar el estado de "Baja" de forma nativa a nivel de framework.
-* **Exportación Eficiente de Datos (CSV):** Para cumplir con la opción de descargar información relevante en formato CSV, la generación del archivo debe realizarse de manera óptima. Se recomienda utilizar *Streams* en Node.js/NestJS para procesar y enviar los datos hacia el frontend sin sobrecargar la memoria RAM del servidor.
+* **Exportación Eficiente de Datos (CSV):** Se recomienda utilizar *Streams* en Node.js/NestJS para procesar y enviar los datos hacia el frontend sin sobrecargar la memoria RAM del servidor.
 
 ### Frontend (Angular)
-* **Arquitectura Moderna:** Utilizar componentes Standalone para reducir el *boilerplate* de los NgModules y mejorar el *Tree Shaking*.
-* **Lazy Loading:** Las rutas del aplicativo deben cargarse de forma perezosa (Lazy Load) para minimizar el tamaño del *bundle* inicial.
-* **Gestión de Estado, Reactividad y Guards:** Utilizar RxJS para manejar el estado global (como la sesión del usuario y su rol). Además, implementar `Route Guards` (ej. `CanActivate`) y directivas estructurales para ocultar botones o bloquear vistas (como la eliminación de tareas o la descarga de CSVs) a los usuarios que no posean el rol adecuado.
-* **Interceptors:** Implementar un `HttpInterceptor` para adjuntar automáticamente el token de sesión (JWT) en cada petición hacia NestJS.
+* **Aplicación SPA y Arquitectura:** Desarrollo estructurado bajo el concepto de Single Page Application (SPA). Se utilizarán componentes Standalone para reducir el *boilerplate* de los NgModules, mejorar el *Tree Shaking* y optimizar la comunicación entre componentes.
+* **Bibliotecas de Componentes y Directivas:** Se integrarán bibliotecas de componentes UI (ej. Angular Material o Tailwind) para agilizar el diseño de interfaces limpias y profesionales. Se aplicarán directivas estructurales modernas (`@if`, `@for`) para el renderizado de componentes dinámicos de contenido.
+* **Rutas y Lazy Loading:** Las rutas y la navegación del aplicativo se configurarán utilizando carga perezosa (Lazy Load) para minimizar el tamaño del *bundle* inicial y acelerar el primer renderizado en el navegador.
+* **Gestión de Estado, Reactividad y Guards:** Utilizar RxJS y la inyección de Servicios para manejar el estado global de la aplicación de forma reactiva (ej. sesión de usuario y rol). Se implementarán `Route Guards` (ej. `CanActivate`) para proteger rutas críticas, combinados con lógica en las plantillas para ocultar acciones destructivas (como dar de baja tareas o descargar CSVs) a usuarios sin permisos.
+* **Interceptors:** Implementar un `HttpInterceptor` para adjuntar automáticamente el token de autorización (JWT) en cada petición hacia la API de NestJS y manejar errores de red de forma centralizada.
 
 ### Base de Datos (PostgreSQL)
 * **Integridad Referencial:** Configurar correctamente las claves foráneas (Foreign Keys). El campo de `cliente_id` en la tabla de proyectos debe ser `NULLABLE` (ya que existen proyectos internos).
