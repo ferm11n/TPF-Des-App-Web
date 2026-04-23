@@ -3,16 +3,19 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Client, ClientStatus } from './entities/client.entity';
-import { ClientContact } from './entities/client-contact.entity';
+import { ClientContact, ContactType } from './entities/client-contact.entity';
 import { CreateClientDto, UpdateClientDto } from './dto/client.dto';
-import { Project } from '../projects/entities/project.entity';
+import { Project, ProjectStatus } from '../projects/entities/project.entity';
 
 @Injectable()
 export class ClientsService {
+  private readonly logger = new Logger(ClientsService.name);
+
   constructor(
     @InjectRepository(Client)
     private clientsRepository: Repository<Client>,
@@ -22,25 +25,92 @@ export class ClientsService {
     private projectsRepository: Repository<Project>,
   ) {}
 
-  async create(createClientDto: CreateClientDto): Promise<Client> {
+  /**
+   * USE CASE: createClientWithContacts
+   * Crea un nuevo cliente con sus contactos asociados
+   */
+  private async createClientWithContacts(
+    name: string,
+    contacts?: Array<{ type: ContactType; value: string }>,
+  ): Promise<Client> {
+    this.logger.debug(`Creating new client: ${name}`);
+
     const client = this.clientsRepository.create({
-      name: createClientDto.name,
+      name,
       status: ClientStatus.ACTIVE,
     });
 
     const savedClient = await this.clientsRepository.save(client);
 
-    if (createClientDto.contacts && createClientDto.contacts.length > 0) {
-      const contacts = createClientDto.contacts.map((contact) =>
+    if (contacts && contacts.length > 0) {
+      const clientContacts = contacts.map((contact) =>
         this.contactsRepository.create({ ...contact, client: savedClient }),
       );
-      savedClient.contacts = await this.contactsRepository.save(contacts);
+      savedClient.contacts = await this.contactsRepository.save(clientContacts);
     }
 
-      return this.clientsRepository.findOneOrFail({
-        where: { id: savedClient.id },
-        relations: ['contacts'],
-      });
+    const result = await this.clientsRepository.findOneOrFail({
+      where: { id: savedClient.id },
+      relations: ['contacts'],
+    });
+
+    this.logger.log(`Client created successfully: ${name}`);
+    return result;
+  }
+
+  /**
+   * USE CASE: updateClientContacts
+   * Actualiza los contactos de un cliente
+   */
+  private async updateClientContacts(
+    clientId: string,
+    contacts: Array<{ type: ContactType; value: string }>,
+  ): Promise<ClientContact[]> {
+    this.logger.debug(`Updating contacts for client: ${clientId}`);
+
+    // Eliminar contactos existentes
+    await this.contactsRepository.delete({ client: { id: clientId } });
+
+    // Crear nuevos contactos
+    const client = { id: clientId } as any;
+    const newContacts = contacts.map((contact) =>
+      this.contactsRepository.create({ ...contact, client }),
+    );
+
+    return this.contactsRepository.save(newContacts);
+  }
+
+  /**
+   * USE CASE: deactivateClientIfPossible
+   * Desactiva un cliente validando que no tenga proyectos activos
+   */
+  private async deactivateClientIfPossible(clientId: string): Promise<Client> {
+    this.logger.debug(`Attempting to deactivate client: ${clientId}`);
+
+    const activeProjectCount = await this.projectsRepository.count({
+      where: { client: { id: clientId }, status: ProjectStatus.ACTIVE },
+    });
+
+    if (activeProjectCount > 0) {
+      this.logger.warn(
+        `Cannot deactivate client ${clientId}: has ${activeProjectCount} active projects`,
+      );
+      throw new ConflictException(
+        `Cannot deactivate client with ${activeProjectCount} active project(s)`,
+      );
+    }
+
+    const client = await this.findById(clientId);
+    client.status = ClientStatus.INACTIVE;
+    const updatedClient = await this.clientsRepository.save(client);
+
+    this.logger.log(`Client deactivated successfully: ${clientId}`);
+    return updatedClient;
+  }
+
+
+  async create(createClientDto: CreateClientDto): Promise<Client> {
+    return this.createClientWithContacts(createClientDto.name, createClientDto.contacts);
   }
 
   async findAll(): Promise<Client[]> {
@@ -66,26 +136,20 @@ export class ClientsService {
   async update(id: string, updateClientDto: UpdateClientDto): Promise<Client> {
     const client = await this.findById(id);
 
-    // Validar cambio de estado a "Baja"
+    // Validar cambio de estado a "Inactivo"
     if (
       updateClientDto.status === ClientStatus.INACTIVE &&
       client.status === ClientStatus.ACTIVE
     ) {
-      const projectCount = await this.projectsRepository.count({
-        where: { client: { id } },
-      });
-
-      if (projectCount > 0) {
-        throw new ConflictException(
-          'Cannot deactivate client with active projects',
-        );
-      }
+      return this.deactivateClientIfPossible(id);
     }
 
+    // Actualizar nombre
     if (updateClientDto.name) {
       client.name = updateClientDto.name;
     }
 
+    // Actualizar estado
     if (updateClientDto.status) {
       client.status = updateClientDto.status;
     }
@@ -94,11 +158,7 @@ export class ClientsService {
 
     // Actualizar contactos si se proporcionan
     if (updateClientDto.contacts && updateClientDto.contacts.length > 0) {
-      await this.contactsRepository.delete({ client: { id } });
-      const contacts = updateClientDto.contacts.map((contact) =>
-        this.contactsRepository.create({ ...contact, client: updatedClient }),
-      );
-      updatedClient.contacts = await this.contactsRepository.save(contacts);
+      updatedClient.contacts = await this.updateClientContacts(id, updateClientDto.contacts);
     }
 
     return updatedClient;
@@ -107,16 +167,23 @@ export class ClientsService {
   async remove(id: string): Promise<void> {
     const client = await this.findById(id);
 
+    //validamos regla de negocio
     const projectCount = await this.projectsRepository.count({
       where: { client: { id } },
     });
 
     if (projectCount > 0) {
+      this.logger.warn(`Cannot delete client ${id}: has associated projects`);
       throw new ConflictException(
         'Cannot delete client with associated projects',
       );
     }
 
-    await this.clientsRepository.remove(client);
+    client.status = ClientStatus.INACTIVE; 
+    await this.clientsRepository.save(client);
+
+    await this.clientsRepository.softDelete(client.id);
+    
+    this.logger.log(`Client soft deleted and status set to INACTIVE: ${id}`);
   }
 }

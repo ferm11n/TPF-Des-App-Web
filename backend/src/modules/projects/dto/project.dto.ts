@@ -5,16 +5,21 @@ import {
   IsUUID,
   IsDateString,
   MaxLength,
+  MinLength,
+  IsNotEmpty,
 } from 'class-validator';
 import { ProjectStatus } from '../entities/project.entity';
 
 export class CreateProjectDto {
   @IsString()
+  @IsNotEmpty()
+  @MinLength(3)
   @MaxLength(150)
   name!: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(500)
   description?: string;
 
   @IsDateString()
@@ -28,12 +33,14 @@ export class CreateProjectDto {
 
 export class UpdateProjectDto {
   @IsString()
-  @MaxLength(150)
   @IsOptional()
+  @MinLength(3)
+  @MaxLength(150)
   name?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(500)
   description?: string;
 
   @IsEnum(ProjectStatus)

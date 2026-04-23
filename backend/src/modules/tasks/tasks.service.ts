@@ -65,10 +65,21 @@ export class TasksService {
 
   async remove(id: string): Promise<void> {
     const task = await this.findById(id);
+    
+    // 1. Cambiamos el estado a INACTIVE (baja)
+    task.status = TaskStatus.INACTIVE;
+    await this.tasksRepository.save(task);
+    
     await this.tasksRepository.softDelete(task.id);
   }
 
   async removeByProject(projectId: string): Promise<void> {
+    // 1. Actualizamos masivamente el estado de todas las tareas del proyecto a INACTIVE
+    await this.tasksRepository.update(
+      { project: { id: projectId } },
+      { status: TaskStatus.INACTIVE }
+    );
+    
     await this.tasksRepository.softDelete({
       project: { id: projectId },
     });

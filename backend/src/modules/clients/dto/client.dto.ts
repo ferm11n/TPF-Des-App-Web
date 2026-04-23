@@ -5,6 +5,10 @@ import {
   IsOptional,
   IsEnum,
   MaxLength,
+  MinLength,
+  IsNotEmpty,
+  IsEmail,
+  IsPhoneNumber,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ClientStatus } from '../entities/client.entity';
@@ -12,15 +16,19 @@ import { ContactType } from '../entities/client-contact.entity';
 
 export class ClientContactDto {
   @IsEnum(ContactType)
+  @IsNotEmpty()
   type!: ContactType;
 
   @IsString()
+  @IsNotEmpty()
   @MaxLength(100)
   value!: string;
 }
 
 export class CreateClientDto {
   @IsString()
+  @IsNotEmpty()
+  @MinLength(3)
   @MaxLength(150)
   name!: string;
 
@@ -33,6 +41,7 @@ export class CreateClientDto {
 
 export class UpdateClientDto {
   @IsString()
+  @MinLength(3)
   @MaxLength(150)
   @IsOptional()
   name?: string;
