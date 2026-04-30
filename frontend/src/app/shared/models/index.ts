@@ -1,30 +1,71 @@
-// ==================== AUTH MODELS ====================
+// ==================== AUTH ====================
 export interface LoginRequest {
-  nombre: string;
-  clave: string;
+  username: string;
+  password: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  status: UserStatus;
+  role: UserRole;
+  avatarUrl?: string | null;
 }
 
 export interface AuthResponse {
   access_token: string;
-  user: User;
+  user: AuthUser;
 }
 
-// ==================== USER MODELS ====================
+export interface JwtPayload {
+  sub: string;
+  username: string;
+  role: UserRole;
+  iat: number;
+  exp: number;
+}
+
+// ==================== USER ====================
 export enum UserStatus {
-  ACTIVE = 'ACTIVO',
-  INACTIVE = 'BAJA',
+  ACTIVE = 'Activo',
+  INACTIVE = 'Baja',
+}
+
+export enum UserRole {
+  ADMIN = 'admin',
+  MANAGER = 'manager',
+  USER = 'user',
 }
 
 export interface User {
   id: string;
-  nombre: string;
-  estado: UserStatus;
-  createdAt?: Date;
-  updatedAt?: Date;
-  role: string;
+  username: string;
+  status: UserStatus;
+  role: UserRole;
+  avatarUrl?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-// ==================== CLIENT MODELS ====================
+export interface CreateUserRequest {
+  username: string;
+  password: string;
+  role?: UserRole;
+}
+
+export interface UpdateUserRequest {
+  username?: string;
+  password?: string;
+  role?: UserRole;
+  status?: UserStatus;
+}
+
+// ==================== CLIENT ====================
 export enum ClientStatus {
   ACTIVE = 'Activo',
   INACTIVE = 'Baja',
@@ -36,11 +77,9 @@ export enum ContactType {
 }
 
 export interface ClientContact {
-  id: string;
+  id?: string;
   type: ContactType;
   value: string;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 export interface Client {
@@ -49,11 +88,22 @@ export interface Client {
   status: ClientStatus;
   contacts: ClientContact[];
   projects?: Project[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-// ==================== PROJECT MODELS ====================
+export interface CreateClientRequest {
+  name: string;
+  contacts?: ClientContact[];
+}
+
+export interface UpdateClientRequest {
+  name?: string;
+  status?: ClientStatus;
+  contacts?: ClientContact[];
+}
+
+// ==================== PROJECT ====================
 export enum ProjectStatus {
   ACTIVE = 'Activo',
   COMPLETED = 'Finalizado',
@@ -65,14 +115,29 @@ export interface Project {
   name: string;
   description?: string;
   status: ProjectStatus;
-  targetCompletionDate?: Date;
-  client?: Client;
+  targetCompletionDate?: string;
+  client?: Client | null;
   tasks?: Task[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-// ==================== TASK MODELS ====================
+export interface CreateProjectRequest {
+  name: string;
+  description?: string;
+  targetCompletionDate?: string;
+  clientId?: string;
+}
+
+export interface UpdateProjectRequest {
+  name?: string;
+  description?: string;
+  status?: ProjectStatus;
+  targetCompletionDate?: string;
+  clientId?: string;
+}
+
+// ==================== TASK ====================
 export enum TaskStatus {
   PENDING = 'Pendiente',
   COMPLETED = 'Finalizado',
@@ -84,6 +149,25 @@ export interface Task {
   description: string;
   status: TaskStatus;
   project?: Project;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: string;
+  updatedAt?: string;
 }
+
+export interface CreateTaskRequest {
+  description: string;
+  projectId: string;
+}
+
+export interface UpdateTaskRequest {
+  description?: string;
+  status?: TaskStatus;
+}
+
+// ==================== UTILS ====================
+export interface TimeMetrics {
+  daysRemaining: number | null;
+  isDelayed: boolean;
+  isUrgent: boolean;
+}
+
+export type RoleAllowed = UserRole | UserRole[];

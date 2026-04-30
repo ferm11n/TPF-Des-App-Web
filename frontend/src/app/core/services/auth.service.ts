@@ -1,93 +1,124 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap, map } from 'rxjs/operators';
-import { User, AuthResponse, LoginRequest } from '@/app/shared/models';
-import { ApiService } from './api.service';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { Router } from '@angular/router';
+import {
+  AuthResponse,
+  AuthUser,
+  ChangePasswordRequest,
+  JwtPayload,
+  LoginRequest,
+  RoleAllowed,
+  UserRole,
+} from '../../shared/models';
+import { API_BASE } from './api-base';
+import { JwtDecoderService } from './jwt-decoder.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+const STORAGE_TOKEN = 'atlas.token';
+const STORAGE_USER = 'atlas.user';
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private currentUserSubject: BehaviorSubject<User | null>;
-  public currentUser$: Observable<User | null>;
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly jwt = inject(JwtDecoderService);
 
-  private tokenSubject: BehaviorSubject<string | null>;
-  public token$: Observable<string | null>;
+  // Estado reactivo con signals (Angular 17+)
+  private readonly _token = signal<string | null>(this.readToken());
+  private readonly _user = signal<AuthUser | null>(this.readUser());
 
-  constructor(private apiService: ApiService) {
-    this.currentUserSubject = new BehaviorSubject<User | null>(
-      this.getUserFromLocalStorage(),
-    );
-    this.currentUser$ = this.currentUserSubject.asObservable();
-
-    this.tokenSubject = new BehaviorSubject<string | null>(
-      this.getTokenFromLocalStorage(),
-    );
-    this.token$ = this.tokenSubject.asObservable();
-  }
-
-  get currentUserValue(): User | null {
-    return this.currentUserSubject.value;
-  }
-
-  get token(): string | null {
-    return this.tokenSubject.value;
-  }
+  readonly token = this._token.asReadonly();
+  readonly user = this._user.asReadonly();
+  readonly isAuthenticated = computed(() => {
+    const t = this._token();
+    return !!t && !this.jwt.isExpired(t);
+  });
+  readonly role = computed<UserRole | null>(() => this._user()?.role ?? null);
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    return this.apiService.login(credentials).pipe(
-      tap((response) => {
-        this.setUser(response.user);
-        this.setToken(response.access_token);
-      }),
+    return this.http
+      .post<AuthResponse>(`${API_BASE}/auth/login`, credentials)
+      .pipe(
+        tap((response) => {
+          this.setSession(response.access_token, response.user);
+        }),
+      );
+  }
+
+  changePassword(payload: ChangePasswordRequest): Observable<{ success: boolean }> {
+    return this.http.post<{ success: boolean }>(
+      `${API_BASE}/auth/change-password`,
+      payload,
     );
   }
 
-  logout(): void {
-    this.setUser(null);
-    this.setToken(null);
-  }
-
-  setUser(user: User | null): void {
-    if (user) {
-      localStorage.setItem('user', JSON.stringify(user));
-      this.currentUserSubject.next(user);
-    } else {
-      localStorage.removeItem('user');
-      this.currentUserSubject.next(null);
+  logout(redirect = true): void {
+    localStorage.removeItem(STORAGE_TOKEN);
+    localStorage.removeItem(STORAGE_USER);
+    this._token.set(null);
+    this._user.set(null);
+    if (redirect) {
+      this.router.navigate(['/auth/login']);
     }
   }
 
-  setToken(token: string | null): void {
-    if (token) {
-      localStorage.setItem('token', token);
-      this.tokenSubject.next(token);
-    } else {
-      localStorage.removeItem('token');
-      this.tokenSubject.next(null);
+  hasRole(allowed: RoleAllowed): boolean {
+    const role = this.role();
+    if (!role) return false;
+    return Array.isArray(allowed) ? allowed.includes(role) : role === allowed;
+  }
+
+  /**
+   * Aplica un parche al usuario en memoria + localStorage.
+   * Útil para que cambios self-service (ej. avatarUrl tras subir foto)
+   * propaguen a toda la UI sin re-login.
+   */
+  patchUser(patch: Partial<AuthUser>): void {
+    const current = this._user();
+    if (!current) return;
+    const next: AuthUser = { ...current, ...patch };
+    localStorage.setItem(STORAGE_USER, JSON.stringify(next));
+    this._user.set(next);
+  }
+
+  /**
+   * Sincroniza usuario y token en memoria + storage.
+   * Si el response.user no trae role, lo extraemos del JWT.
+   */
+  private setSession(token: string, user: AuthUser): void {
+    const enrichedUser: AuthUser = {
+      ...user,
+      role: user.role ?? this.extractRoleFromToken(token),
+    };
+    localStorage.setItem(STORAGE_TOKEN, token);
+    localStorage.setItem(STORAGE_USER, JSON.stringify(enrichedUser));
+    this._token.set(token);
+    this._user.set(enrichedUser);
+  }
+
+  private extractRoleFromToken(token: string): UserRole {
+    const payload = this.jwt.decode<JwtPayload>(token);
+    return payload?.role ?? UserRole.USER;
+  }
+
+  private readToken(): string | null {
+    const token = localStorage.getItem(STORAGE_TOKEN);
+    if (!token) return null;
+    if (this.jwt.isExpired(token)) {
+      localStorage.removeItem(STORAGE_TOKEN);
+      localStorage.removeItem(STORAGE_USER);
+      return null;
     }
+    return token;
   }
 
-  isAuthenticated(): Observable<boolean> {
-    return this.currentUser$.pipe(map((user) => user !== null));
-  }
-
-  private getUserFromLocalStorage(): User | null {
-    const user = localStorage.getItem('user');
-    return user ? JSON.parse(user) : null;
-  }
-
-  private getTokenFromLocalStorage(): string | null {
-    return localStorage.getItem('token');
-  }
-
-  hasRole(role: string | string[]): boolean {
-    const user = this.currentUserValue;
-    if (!user) return false;
-
-    if (Array.isArray(role)) {
-      return role.includes(user.role);
+  private readUser(): AuthUser | null {
+    const raw = localStorage.getItem(STORAGE_USER);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as AuthUser;
+    } catch {
+      return null;
     }
-    return user.role === role;
   }
 }

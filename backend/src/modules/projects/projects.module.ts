@@ -5,8 +5,10 @@ import { ProjectsController } from './projects.controller';
 import { Project } from './entities/project.entity';
 import { Client } from '../clients/entities/client.entity';
 
+import { CsvExportModule } from '../../common/export/csv-export.module';
+
 @Module({
-  imports: [TypeOrmModule.forFeature([Project, Client])],
+  imports: [TypeOrmModule.forFeature([Project, Client]), CsvExportModule],
   providers: [ProjectsService],
   controllers: [ProjectsController],
   exports: [ProjectsService],

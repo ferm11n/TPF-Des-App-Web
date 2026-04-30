@@ -125,15 +125,17 @@ export class ProjectsService {
   }
 
   async findAll(): Promise<Project[]> {
+    // No filtramos por status: TypeORM excluye los soft-deleted (Baja)
+    // automáticamente vía @DeleteDateColumn. Devolvemos Activos + Finalizados
+    // para que el histórico siga siendo visible.
     return this.projectsRepository.find({
-      where: { status: ProjectStatus.ACTIVE },
       relations: ['client', 'tasks'],
     });
   }
 
   async findById(id: string): Promise<Project> {
     const project = await this.projectsRepository.findOne({
-      where: { id, status: ProjectStatus.ACTIVE },
+      where: { id },
       relations: ['client', 'tasks'],
     });
 
@@ -169,6 +171,17 @@ export class ProjectsService {
     }
 
     return this.projectsRepository.save(project);
+  }
+
+  /**
+   * QueryBuilder listo para stream() — endpoint de export CSV.
+   * Hace LEFT JOIN con cliente para incluir el nombre.
+   */
+  buildExportQuery() {
+    return this.projectsRepository
+      .createQueryBuilder('project')
+      .leftJoinAndSelect('project.client', 'client')
+      .orderBy('project.createdAt', 'ASC');
   }
 
   async remove(id: string): Promise<void> {

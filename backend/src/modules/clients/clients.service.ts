@@ -116,7 +116,7 @@ export class ClientsService {
   async findAll(): Promise<Client[]> {
     return this.clientsRepository.find({
       where: { status: ClientStatus.ACTIVE },
-      relations: ['contacts'],
+      relations: ['contacts', 'projects'],
     });
   }
 
@@ -162,6 +162,18 @@ export class ClientsService {
     }
 
     return updatedClient;
+  }
+
+  /**
+   * Devuelve un QueryBuilder listo para stream() — usado por el endpoint
+   * de export CSV. Solo trae clientes activos. No incluye relaciones
+   * para que el cursor sea eficiente sobre la tabla principal.
+   */
+  buildExportQuery() {
+    return this.clientsRepository
+      .createQueryBuilder('client')
+      .where('client.status = :status', { status: ClientStatus.ACTIVE })
+      .orderBy('client.createdAt', 'ASC');
   }
 
   async remove(id: string): Promise<void> {

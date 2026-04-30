@@ -27,11 +27,10 @@ export class TasksService {
   }
 
   async findByProject(projectId: string): Promise<Task[]> {
+    // No filtramos por status: TypeORM excluye soft-deleted (Baja).
+    // El frontend filtra entre Pendientes y Finalizadas con tabs.
     return this.tasksRepository.find({
-      where: {
-        project: { id: projectId },
-        status: TaskStatus.PENDING,
-      },
+      where: { project: { id: projectId } },
       relations: ['project'],
     });
   }
@@ -85,7 +84,19 @@ export class TasksService {
     });
   }
 
+  /**
+   * QueryBuilder para export CSV. Trae todas las no-baja con su proyecto.
+   */
+  buildExportQuery() {
+    return this.tasksRepository
+      .createQueryBuilder('task')
+      .leftJoinAndSelect('task.project', 'project')
+      .orderBy('task.createdAt', 'ASC');
+  }
+
   async findAll(): Promise<Task[]> {
+    // Solo pendientes — usado por el dashboard para el KPI de "tareas pendientes".
+    // Los listados por proyecto traen todas (vía findByProject).
     return this.tasksRepository.find({
       where: { status: TaskStatus.PENDING },
       relations: ['project'],

@@ -1,100 +1,220 @@
-.login-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.login {
+  position: relative;
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background: var(--bg-base);
+  overflow: hidden;
 
-.login-card {
-  background: white;
-  padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-  width: 100%;
-  max-width: 400px;
-
-  h1 {
-    text-align: center;
-    font-size: 1.5rem;
-    margin-bottom: 0.5rem;
-    color: #333;
+  &__bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
 
-  h2 {
+  &__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 50%, black 30%, transparent 75%);
+    opacity: 0.5;
+  }
+
+  &__glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 800px;
+    height: 600px;
+    background: var(--gradient-soft);
+    filter: blur(50px);
+  }
+
+  &__back {
+    position: absolute;
+    top: 1.5rem;
+    left: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: color 0.2s var(--ease);
+    z-index: 2;
+
+    &:hover {
+      color: var(--accent-hover);
+    }
+  }
+
+  &__card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    padding: 2.5rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg), var(--shadow-glow);
+    z-index: 1;
+  }
+
+  &__intro {
     text-align: center;
-    font-size: 1.25rem;
-    margin-bottom: 1.5rem;
-    color: #667eea;
+    margin-bottom: 2rem;
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 0.5rem;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  &__footer {
+    margin-top: 1.75rem;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
   }
 }
 
-.form-group {
+/* Brand inside login card */
+.brand--login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 1.5rem;
 
+  .brand__logo {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 24px var(--accent-glow));
+  }
+}
+
+/* Form */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
   label {
-    display: block;
-    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
     font-weight: 500;
-    color: #333;
+    color: var(--text-muted);
   }
 
   .form-control {
     width: 100%;
-    padding: 0.75rem;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 1rem;
-    transition: border-color 0.3s;
+    padding: 0.85rem 1rem;
+    background: var(--bg-base);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: all 0.2s var(--ease);
+
+    &::placeholder {
+      color: var(--text-dim);
+    }
 
     &:focus {
       outline: none;
-      border-color: #667eea;
-      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
     &.is-invalid {
-      border-color: #dc3545;
+      border-color: var(--danger);
+
+      &:focus {
+        box-shadow: 0 0 0 3px var(--danger-bg);
+      }
     }
   }
 
   .invalid-feedback {
-    display: block;
-    color: #dc3545;
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
+    color: var(--danger);
+    font-size: 0.825rem;
+    margin-top: 0.15rem;
   }
 }
 
 .error-message {
-  background-color: #f8d7da;
-  color: #721c24;
-  padding: 0.75rem;
-  border-radius: 4px;
-  margin-bottom: 1rem;
-  border: 1px solid #f5c6cb;
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1rem;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  font-size: 0.9rem;
 }
 
+/* Button */
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.9rem 1.25rem;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   font-size: 1rem;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: all 0.2s var(--ease);
+  margin-top: 0.5rem;
 
-  &.btn-primary {
-    background-color: #667eea;
-    color: white;
+  &__arrow {
+    transition: transform 0.25s var(--ease);
+  }
+
+  &:hover:not(:disabled) &__arrow {
+    transform: translateX(3px);
+  }
+
+  &--primary {
+    background: var(--accent);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: var(--btn-primary-shadow);
 
     &:hover:not(:disabled) {
-      background-color: #5568d3;
+      background: var(--accent-hover);
+      box-shadow: var(--btn-primary-shadow-hover);
+    }
+
+    &:active:not(:disabled) {
+      background: var(--accent-active);
+      transform: translateY(0.5px);
     }
 
     &:disabled {
-      background-color: #ccc;
+      opacity: 0.55;
       cursor: not-allowed;
     }
   }

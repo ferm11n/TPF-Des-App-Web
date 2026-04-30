@@ -47,7 +47,7 @@ export class UsersService {
 
   /**
    * USE CASE: changeUserPassword
-   * Cambia la contraseña de un usuario con validación de contraseña actual
+   * Cambia la contraseña validando la actual. Self-service desde /auth/change-password.
    */
   async changeUserPassword(userId: string, oldPassword: string, newPassword: string): Promise<void> {
     this.logger.debug(`Password change requested for user: ${userId}`);
@@ -57,7 +57,11 @@ export class UsersService {
     const isOldPasswordValid = await bcrypt.compare(oldPassword, user.password);
     if (!isOldPasswordValid) {
       this.logger.warn(`Invalid old password for user: ${userId}`);
-      throw new BadRequestException('Current password is incorrect');
+      throw new BadRequestException('La contraseña actual es incorrecta');
+    }
+
+    if (oldPassword === newPassword) {
+      throw new BadRequestException('La contraseña nueva debe ser distinta de la actual');
     }
 
     const hashedNewPassword = await bcrypt.hash(newPassword, 10);
@@ -65,6 +69,20 @@ export class UsersService {
 
     await this.usersRepository.save(user);
     this.logger.log(`Password changed successfully for user: ${userId}`);
+  }
+
+  /**
+   * USE CASE: setUserPassword
+   * Setea la contraseña sin validar la actual. Reservado para operaciones administrativas.
+   */
+  async setUserPassword(userId: string, newPassword: string): Promise<void> {
+    this.logger.debug(`Admin password set for user: ${userId}`);
+
+    const user = await this.findById(userId);
+    user.password = await bcrypt.hash(newPassword, 10);
+
+    await this.usersRepository.save(user);
+    this.logger.log(`Password set by admin for user: ${userId}`);
   }
 
   /**
@@ -141,23 +159,42 @@ export class UsersService {
     return user;
   }
 
+  /**
+   * Devuelve el usuario o null si no existe. Útil para flujos donde
+   * "no existe" no es un error excepcional (login).
+   */
+  async findByUsernameOrNull(username: string): Promise<User | null> {
+    return this.usersRepository.findOne({ where: { username } });
+  }
+
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
     const user = await this.findById(id);
 
-    if (updateUserDto.password) {
-      await this.changeUserPassword(id, updateUserDto.password, updateUserDto.password);
+    // Validar username único primero (evita guardar password si va a fallar)
+    if (updateUserDto.username && updateUserDto.username !== user.username) {
+      const existing = await this.usersRepository.findOne({
+        where: { username: updateUserDto.username },
+      });
+      if (existing && existing.id !== id) {
+        throw new ConflictException('El nombre de usuario ya está en uso');
+      }
+      user.username = updateUserDto.username;
     }
 
-    if (updateUserDto.role) {
-      await this.assignUserRole(id, updateUserDto.role);
+    // Aplicar cambios sincrónicamente al objeto en memoria.
+    // Hashear password localmente para que el save final no la sobreescriba.
+    if (updateUserDto.password) {
+      user.password = await bcrypt.hash(updateUserDto.password, 10);
+      this.logger.log(`Password updated for user: ${id}`);
+    }
+
+    if (updateUserDto.role && user.role !== updateUserDto.role) {
+      this.logger.debug(`Role change ${user.role} → ${updateUserDto.role} for ${id}`);
+      user.role = updateUserDto.role;
     }
 
     if (updateUserDto.status) {
       user.status = updateUserDto.status;
-    }
-
-    if (updateUserDto.username) {
-      user.username = updateUserDto.username;
     }
 
     return this.usersRepository.save(user);
@@ -174,5 +211,11 @@ export class UsersService {
    */
   async validatePassword(password: string, hash: string): Promise<boolean> {
     return bcrypt.compare(password, hash);
+  }
+
+  async updateAvatarUrl(userId: string, avatarUrl: string | null): Promise<User> {
+    const user = await this.findById(userId);
+    user.avatarUrl = avatarUrl;
+    return this.usersRepository.save(user);
   }
 }

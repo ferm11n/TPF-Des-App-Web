@@ -1,0 +1,234 @@
+<section class="flow-section">
+  <div class="container">
+    <div class="flow-section__header">
+      <span class="eyebrow">Arquitectura en vivo</span>
+      <h2 class="flow-section__title">
+        Mirá cómo Atlas procesa<br />
+        cada operación
+      </h2>
+      <p class="flow-section__subtitle">
+        Una arquitectura por capas que combina validación estricta, autenticación con tokens
+        firmados y persistencia transaccional. Cada request recorre el mismo camino: previsible,
+        auditable y seguro.
+      </p>
+    </div>
+
+    <div class="flow-stage">
+      <svg viewBox="0 0 1100 520" class="flow-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Diagrama animado del flujo de autenticación">
+        <defs>
+          <!-- Gradients -->
+          <linearGradient id="reqGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#3B82F6" />
+            <stop offset="100%" stop-color="#22D3EE" />
+          </linearGradient>
+          <linearGradient id="resGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#22D3EE" />
+            <stop offset="100%" stop-color="#3B82F6" />
+          </linearGradient>
+          <linearGradient id="tubeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(59, 130, 246, 0.0)" />
+            <stop offset="20%" stop-color="rgba(59, 130, 246, 0.5)" />
+            <stop offset="80%" stop-color="rgba(34, 211, 238, 0.5)" />
+            <stop offset="100%" stop-color="rgba(34, 211, 238, 0.0)" />
+          </linearGradient>
+          <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(59, 130, 246, 0.4)" />
+            <stop offset="100%" stop-color="rgba(59, 130, 246, 0)" />
+          </radialGradient>
+
+          <!-- Glow filter for particles -->
+          <filter id="particleGlow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+
+          <!-- Reusable node template -->
+          <symbol id="iconClient" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M9 21h6M12 17v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </symbol>
+          <symbol id="iconApi" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="3" y="14" width="18" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="7" cy="7" r="0.8" fill="currentColor"/>
+            <circle cx="7" cy="17" r="0.8" fill="currentColor"/>
+          </symbol>
+          <symbol id="iconShield" viewBox="0 0 24 24">
+            <path d="M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6l8-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </symbol>
+          <symbol id="iconGear" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </symbol>
+          <symbol id="iconDb" viewBox="0 0 24 24">
+            <ellipse cx="12" cy="5" rx="8" ry="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M4 5v7c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M4 12v7c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </symbol>
+          <symbol id="iconKey" viewBox="0 0 24 24">
+            <circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M12 12h9M17 12v3M21 12v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </symbol>
+        </defs>
+
+        <!-- ============ Background grid ============ -->
+        <g class="flow-svg__grid" opacity="0.4">
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+          </pattern>
+          <rect width="1100" height="520" fill="url(#grid)" />
+        </g>
+
+        <!-- ============ Connection tube ============ -->
+        <line x1="120" y1="320" x2="980" y2="320" class="flow-tube" />
+        <line x1="120" y1="320" x2="980" y2="320" class="flow-tube flow-tube--inner" />
+
+        <!-- Vertical connection: Service ↔ JWT/bcrypt -->
+        <line x1="700" y1="280" x2="700" y2="180" class="flow-tube flow-tube--vertical-cyan" />
+
+        <!-- ============ Particles (request flow, blue) ============ -->
+        <g class="flow-particle flow-particle--req" filter="url(#particleGlow)">
+          <circle r="9" fill="url(#reqGradient)" />
+          <circle r="14" fill="rgba(59,130,246,0.25)" />
+          <text y="-22" text-anchor="middle" class="flow-particle__label">POST /auth/login</text>
+          <animateMotion
+            dur="6s"
+            begin="0s"
+            repeatCount="indefinite"
+            path="M 120,320 L 980,320"
+            keyPoints="0;1;1"
+            keyTimes="0;0.45;1"
+            calcMode="linear"
+          />
+          <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.05;0.45;0.5;1" dur="6s" repeatCount="indefinite" />
+        </g>
+
+        <!-- Particle: Service ↔ JWT (security stamp) -->
+        <g class="flow-particle flow-particle--jwt" filter="url(#particleGlow)">
+          <circle r="7" fill="url(#resGradient)" />
+          <circle r="11" fill="rgba(34,211,238,0.3)" />
+          <animateMotion
+            dur="6s"
+            begin="0s"
+            repeatCount="indefinite"
+            path="M 700,280 L 700,180 L 700,280"
+            keyTimes="0;0.5;1"
+            calcMode="linear"
+          />
+          <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4;0.45;0.55;0.6;1" dur="6s" repeatCount="indefinite" />
+        </g>
+
+        <!-- Particles (response flow, purple) -->
+        <g class="flow-particle flow-particle--res" filter="url(#particleGlow)">
+          <circle r="9" fill="url(#resGradient)" />
+          <circle r="14" fill="rgba(34,211,238,0.25)" />
+          <text y="-22" text-anchor="middle" class="flow-particle__label">200 OK · JWT</text>
+          <animateMotion
+            dur="6s"
+            begin="0s"
+            repeatCount="indefinite"
+            path="M 980,320 L 120,320"
+            keyPoints="0;0;1"
+            keyTimes="0;0.55;1"
+            calcMode="linear"
+          />
+          <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.55;0.6;0.95;1" dur="6s" repeatCount="indefinite" />
+        </g>
+
+        <!-- ============ JWT/bcrypt mini-node (top) ============ -->
+        <g class="flow-mini-node" transform="translate(620, 110)">
+          <rect width="160" height="70" rx="12" class="flow-mini-node__bg" />
+          <g transform="translate(14, 23)" class="flow-mini-node__icon">
+            <use href="#iconKey" width="24" height="24" />
+          </g>
+          <text x="48" y="32" class="flow-mini-node__title">bcrypt + JWT</text>
+          <text x="48" y="50" class="flow-mini-node__sub">Firma criptográfica</text>
+        </g>
+
+        <!-- ============ Main nodes ============ -->
+        <!-- Node 1: Cliente -->
+        <g class="flow-node" style="--delay: 0s" transform="translate(40, 260)">
+          <rect width="160" height="120" rx="14" class="flow-node__bg" />
+          <rect width="160" height="120" rx="14" class="flow-node__halo" />
+          <g transform="translate(64, 18)" class="flow-node__icon">
+            <use href="#iconClient" width="32" height="32" />
+          </g>
+          <text x="80" y="78" text-anchor="middle" class="flow-node__title">Cliente</text>
+          <text x="80" y="98" text-anchor="middle" class="flow-node__sub">Angular SPA</text>
+        </g>
+
+        <!-- Node 2: API -->
+        <g class="flow-node" style="--delay: 0.6s" transform="translate(220, 260)">
+          <rect width="160" height="120" rx="14" class="flow-node__bg" />
+          <rect width="160" height="120" rx="14" class="flow-node__halo" />
+          <g transform="translate(64, 18)" class="flow-node__icon">
+            <use href="#iconApi" width="32" height="32" />
+          </g>
+          <text x="80" y="78" text-anchor="middle" class="flow-node__title">API NestJS</text>
+          <text x="80" y="98" text-anchor="middle" class="flow-node__sub">Helmet · CORS · DTO</text>
+        </g>
+
+        <!-- Node 3: Guards -->
+        <g class="flow-node" style="--delay: 1.2s" transform="translate(420, 260)">
+          <rect width="160" height="120" rx="14" class="flow-node__bg" />
+          <rect width="160" height="120" rx="14" class="flow-node__halo" />
+          <g transform="translate(64, 18)" class="flow-node__icon">
+            <use href="#iconShield" width="32" height="32" />
+          </g>
+          <text x="80" y="78" text-anchor="middle" class="flow-node__title">Guards</text>
+          <text x="80" y="98" text-anchor="middle" class="flow-node__sub">JWT · RBAC</text>
+        </g>
+
+        <!-- Node 4: Service -->
+        <g class="flow-node" style="--delay: 1.8s" transform="translate(620, 260)">
+          <rect width="160" height="120" rx="14" class="flow-node__bg" />
+          <rect width="160" height="120" rx="14" class="flow-node__halo" />
+          <g transform="translate(64, 18)" class="flow-node__icon">
+            <use href="#iconGear" width="32" height="32" />
+          </g>
+          <text x="80" y="78" text-anchor="middle" class="flow-node__title">Service</text>
+          <text x="80" y="98" text-anchor="middle" class="flow-node__sub">Reglas de negocio</text>
+        </g>
+
+        <!-- Node 5: Postgres -->
+        <g class="flow-node" style="--delay: 2.4s" transform="translate(820, 260)">
+          <rect width="160" height="120" rx="14" class="flow-node__bg" />
+          <rect width="160" height="120" rx="14" class="flow-node__halo" />
+          <g transform="translate(64, 18)" class="flow-node__icon">
+            <use href="#iconDb" width="32" height="32" />
+          </g>
+          <text x="80" y="78" text-anchor="middle" class="flow-node__title">PostgreSQL</text>
+          <text x="80" y="98" text-anchor="middle" class="flow-node__sub">TypeORM · ACID</text>
+        </g>
+
+        <!-- ============ Status badge ============ -->
+        <g class="flow-status" transform="translate(40, 440)">
+          <rect width="240" height="44" rx="22" class="flow-status__bg" />
+          <circle cx="22" cy="22" r="5" class="flow-status__dot" />
+          <text x="40" y="27" class="flow-status__text">Login completado · 230 ms</text>
+        </g>
+
+        <!-- Latency markers -->
+        <g class="flow-latency" transform="translate(820, 440)">
+          <text x="0" y="14" class="flow-latency__label">throughput</text>
+          <text x="0" y="34" class="flow-latency__value">1.2k req/s</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Steps grid below SVG -->
+    <div class="flow-steps">
+      @for (step of steps; track step.label) {
+        <div class="flow-step">
+          <span class="flow-step__num">{{ step.label }}</span>
+          <h4 class="flow-step__title">{{ step.title }}</h4>
+          <p class="flow-step__desc">{{ step.desc }}</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>

@@ -3,14 +3,17 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { AvatarService } from './avatar.service';
 import { JwtStrategy } from './jwt.strategy';
 import { UsersModule } from '../users/users.module';
+import { StorageModule } from '../../common/storage/storage.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
     UsersModule,
     PassportModule,
+    StorageModule,
     JwtModule.registerAsync({
         imports: [ConfigModule],
         inject: [ConfigService],
@@ -23,7 +26,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         }),
     }),
   ],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, AvatarService, JwtStrategy],
   controllers: [AuthController],
   exports: [AuthService],
 })

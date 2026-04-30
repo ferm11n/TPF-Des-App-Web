@@ -1,0 +1,83 @@
+<a href="#main-content" class="skip-link">Ir al contenido principal</a>
+<div class="shell" [class.shell--open]="sidebarOpen()">
+  <!-- Sidebar -->
+  <aside class="shell__sidebar">
+    <div class="shell__brand">
+      <a routerLink="/app/dashboard" class="brand">
+        <img src="img/logo.png" alt="Atlas" class="brand__logo" />
+        <span class="brand__name">Atlas</span>
+      </a>
+    </div>
+
+    <nav class="shell__nav" aria-label="Navegación principal">
+      @for (item of navItems(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="shell__link--active"
+          class="shell__link"
+          (click)="closeSidebar()"
+        >
+          <mat-icon>{{ item.icon }}</mat-icon>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="shell__footer">
+      <p class="shell__hint">v1.0.0</p>
+    </div>
+  </aside>
+
+  <!-- Backdrop mobile -->
+  <div class="shell__backdrop" (click)="closeSidebar()"></div>
+
+  <!-- Main column -->
+  <div class="shell__main">
+    <header class="shell__topbar">
+      <button
+        class="shell__hamburger"
+        type="button"
+        aria-label="Abrir navegación"
+        (click)="toggleSidebar()"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <div class="shell__topbar-spacer"></div>
+
+      <button
+        class="shell__user"
+        type="button"
+        [matMenuTriggerFor]="userMenu"
+        aria-label="Menú de usuario"
+      >
+        <app-avatar
+          size="md"
+          [avatarUrl]="user()?.avatarUrl"
+          [username]="user()?.username ?? ''"
+          [role]="user()?.role ?? null"
+        ></app-avatar>
+        <span class="shell__user-info">
+          <span class="shell__user-name">{{ user()?.username }}</span>
+          <span class="shell__user-role">{{ roleLabel() }}</span>
+        </span>
+        <mat-icon class="shell__user-caret">expand_more</mat-icon>
+      </button>
+
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <button mat-menu-item (click)="goToAccount()">
+          <mat-icon>person</mat-icon>
+          <span>Mi cuenta</span>
+        </button>
+        <button mat-menu-item (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span>Cerrar sesión</span>
+        </button>
+      </mat-menu>
+    </header>
+
+    <main class="shell__content" id="main-content" tabindex="-1">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

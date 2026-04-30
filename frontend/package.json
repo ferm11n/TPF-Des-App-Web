@@ -9,7 +9,9 @@
     "start:dev": "ng serve --open",
     "build": "ng build",
     "build:prod": "ng build --configuration production",
-    "test": "ng test",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
     "lint": "ng lint"
   },
   "keywords": [],
@@ -26,6 +28,10 @@
     "@angular/platform-browser": "^21.2.8",
     "@angular/platform-browser-dynamic": "^21.2.8",
     "@angular/router": "^21.2.8",
+    "@types/jest": "^30.0.0",
+    "jest": "^30.3.0",
+    "jest-environment-jsdom": "^30.3.0",
+    "jest-preset-angular": "^16.1.4",
     "typescript": "^5.9.0"
   },
   "dependencies": {

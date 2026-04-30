@@ -59,3 +59,6 @@ Thumbs.db
 venv/
 ENV/
 env/
+
+# Avatares en filesystem (solo cuando STORAGE_DRIVER=local)
+uploads/
