@@ -11,6 +11,10 @@ import { join } from 'path';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  // Detrás de un proxy/load-balancer (Render, Fly, Heroku) confiar en X-Forwarded-*
+  // para que express-rate-limit cuente por IP real del cliente.
+  app.set('trust proxy', 1);
+
   if ((process.env.STORAGE_DRIVER ?? 'r2').toLowerCase() === 'local') {
     app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads/' });
   }
@@ -60,7 +64,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
 
-  const port = process.env.APP_PORT || 3000;
+  // Render/Fly/Heroku inyectan PORT; en local cae a APP_PORT o 3000.
+  const port = process.env.PORT || process.env.APP_PORT || 3000;
   await app.listen(port, () => {
     console.log(`Server andando en http://localhost:${port}`);
     console.log(`API Docs dispoible en http://localhost:${port}/api/docs`);

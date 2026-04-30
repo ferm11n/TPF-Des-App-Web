@@ -1,4 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: '/api',
+  // Reemplazar con la URL pública del backend en Render una vez creado el servicio.
+  // Ejemplo: 'https://atlas-backend.onrender.com'
+  apiUrl: 'https://atlas-backend.onrender.com',
 };
