@@ -42,7 +42,7 @@ coverage/
 .nyc_output/
 
 # Package managers
-package-lock.json
+# (package-lock.json se commitea para tener builds reproducibles en Render/CI)
 yarn.lock
 
 # Database
