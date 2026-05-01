@@ -28,12 +28,7 @@
             "assets": [
               "src/favicon.ico",
               "src/assets",
-              "src/img",
-              {
-                "glob": "_redirects",
-                "input": "src",
-                "output": "/"
-              }
+              "src/img"
             ],
             "styles": [
               "src/styles.scss"
