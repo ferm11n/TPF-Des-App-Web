@@ -22,6 +22,7 @@ import { ErrorStateComponent } from '../../shared/components/error-state/error-s
 import { LoadingSkeletonComponent } from '../../shared/components/loading-skeleton/loading-skeleton.component';
 import { TaskListComponent } from '../tasks/task-list.component';
 import { TaskBoardComponent } from '../tasks/task-board.component';
+import { MilestoneListComponent } from '../milestones/milestone-list.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -47,6 +48,7 @@ type ViewState = 'loading' | 'ready' | 'error';
     LoadingSkeletonComponent,
     TaskListComponent,
     TaskBoardComponent,
+    MilestoneListComponent,
     AvatarComponent,
     HistoryListComponent,
   ],
@@ -178,6 +180,12 @@ type ViewState = 'loading' | 'ready' | 'error';
               </ng-template>
               <div class="tab-content">
                 <app-task-board [projectId]="p.id"></app-task-board>
+              </div>
+            </mat-tab>
+
+            <mat-tab label="Metas">
+              <div class="tab-content">
+                <app-milestone-list [projectId]="p.id"></app-milestone-list>
               </div>
             </mat-tab>
 

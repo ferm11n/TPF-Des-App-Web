@@ -6,8 +6,10 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   DeleteDateColumn,
+  JoinColumn,
 } from 'typeorm';
 import { Project } from '../../projects/entities/project.entity';
+import { Milestone } from '../../milestones/entities/milestone.entity';
 
 export enum TaskStatus {
   PENDING = 'Pendiente',
@@ -28,6 +30,16 @@ export class Task {
 
   @ManyToOne(() => Project, (project) => project.tasks, { onDelete: 'CASCADE' })
   project!: Project;
+
+  @ManyToOne(() => Milestone, (m) => m.tasks, {
+    onDelete: 'SET NULL',
+    nullable: true,
+  })
+  @JoinColumn({ name: 'milestoneId' })
+  milestone?: Milestone | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  milestoneId?: string | null;
 
   @CreateDateColumn()
   createdAt!: Date;

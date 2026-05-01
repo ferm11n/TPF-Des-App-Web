@@ -40,6 +40,7 @@ export class TasksService {
       description: createTaskDto.description,
       status: TaskStatus.PENDING,
       project,
+      milestoneId: createTaskDto.milestoneId ?? null,
     });
 
     const saved = await this.tasksRepository.save(task);
@@ -92,6 +93,10 @@ export class TasksService {
 
     if (updateTaskDto.status) {
       task.status = updateTaskDto.status;
+    }
+
+    if (updateTaskDto.milestoneId !== undefined) {
+      task.milestoneId = updateTaskDto.milestoneId;
     }
 
     const saved = await this.tasksRepository.save(task);

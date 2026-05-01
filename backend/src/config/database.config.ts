@@ -6,6 +6,7 @@ import { Client } from '../modules/clients/entities/client.entity';
 import { Task } from '../modules/tasks/entities/task.entity';
 import { ClientContact } from '../modules/clients/entities/client-contact.entity';
 import { AuditLog } from '../modules/audit/entities/audit-log.entity';
+import { Milestone } from '../modules/milestones/entities/milestone.entity';
 
 //recibe ConfigService como parámetro
 export const DatabaseConfig = (configService: ConfigService): TypeOrmModuleOptions => ({
@@ -15,7 +16,7 @@ export const DatabaseConfig = (configService: ConfigService): TypeOrmModuleOptio
   username: configService.get<string>('DB_USERNAME'),
   password: configService.get<string>('DB_PASSWORD'),
   database: configService.get<string>('DB_NAME'),
-  entities: [User, Project, Client, Task, ClientContact, AuditLog],
+  entities: [User, Project, Client, Task, ClientContact, AuditLog, Milestone],
   synchronize: true,
   logging: true,
   dropSchema: false,

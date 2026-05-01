@@ -198,6 +198,38 @@ export interface AuditLog {
   createdAt: string;
 }
 
+// ==================== MILESTONE ====================
+export enum MilestoneStatus {
+  ACTIVE = 'Activa',
+  COMPLETED = 'Cumplida',
+  INACTIVE = 'Baja',
+}
+
+export interface Milestone {
+  id: string;
+  name: string;
+  description?: string | null;
+  targetDate?: string | null;
+  status: MilestoneStatus;
+  projectId: string;
+  tasks?: Task[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateMilestoneRequest {
+  name: string;
+  description?: string;
+  targetDate?: string;
+}
+
+export interface UpdateMilestoneRequest {
+  name?: string;
+  description?: string | null;
+  targetDate?: string | null;
+  status?: MilestoneStatus;
+}
+
 export interface PaginatedResponse<T> {
   data: T[];
   total: number;

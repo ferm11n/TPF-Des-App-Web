@@ -33,14 +33,22 @@ describe('ProjectDetailComponent', () => {
     http = TestBed.inject(HttpTestingController);
   }
 
-  function drainAudit(): void {
+  // Drena requests de tabs embebidas (history-list, milestone-list, task-board)
+  // que disparan GET al cargar. Cada uno se mockea con respuesta vacía.
+  function drainSidecars(): void {
     http
       .match((req) => req.url.startsWith(`${environment.apiUrl}/audit`))
       .forEach((r) => r.flush({ data: [], total: 0, page: 1, limit: 10 }));
+    http
+      .match((req) => req.url.includes('/milestones'))
+      .forEach((r) => r.flush([]));
+    http
+      .match((req) => req.url.startsWith(`${environment.apiUrl}/tasks`))
+      .forEach((r) => r.flush([]));
   }
 
   afterEach(() => {
-    drainAudit();
+    drainSidecars();
     http?.verify();
   });
 
