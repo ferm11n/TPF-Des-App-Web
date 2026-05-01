@@ -9,6 +9,12 @@ import { Repository } from 'typeorm';
 import { Project, ProjectStatus } from './entities/project.entity';
 import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto';
 import { Client, ClientStatus } from '../clients/entities/client.entity';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
+import { AuditActor } from '../clients/clients.service';
 
 @Injectable()
 export class ProjectsService {
@@ -19,6 +25,7 @@ export class ProjectsService {
     private projectsRepository: Repository<Project>,
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
+    private readonly auditService: AuditService,
   ) {}
 
   /**
@@ -115,13 +122,26 @@ export class ProjectsService {
 
   // ============ Standard Repository Methods ============
 
-  async create(createProjectDto: CreateProjectDto): Promise<Project> {
-    return this.createProjectWithClient(
+  async create(
+    createProjectDto: CreateProjectDto,
+    actor?: AuditActor,
+  ): Promise<Project> {
+    const created = await this.createProjectWithClient(
       createProjectDto.name,
       createProjectDto.description,
       createProjectDto.targetCompletionDate,
       createProjectDto.clientId,
     );
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.PROJECT,
+        entityId: created.id,
+        action: AuditAction.CREATED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+    return created;
   }
 
   async findAll(): Promise<Project[]> {
@@ -146,8 +166,20 @@ export class ProjectsService {
     return project;
   }
 
-  async update(id: string, updateProjectDto: UpdateProjectDto): Promise<Project> {
+  async update(
+    id: string,
+    updateProjectDto: UpdateProjectDto,
+    actor?: AuditActor,
+  ): Promise<Project> {
     const project = await this.findById(id);
+
+    const before = {
+      name: project.name,
+      description: project.description,
+      status: project.status,
+      targetCompletionDate: project.targetCompletionDate?.toISOString?.(),
+      clientId: project.client?.id,
+    };
 
     // Reasignar cliente si se proporciona uno diferente
     if (updateProjectDto.clientId && updateProjectDto.clientId !== project.client?.id) {
@@ -170,7 +202,30 @@ export class ProjectsService {
       project.targetCompletionDate = new Date(updateProjectDto.targetCompletionDate);
     }
 
-    return this.projectsRepository.save(project);
+    const saved = await this.projectsRepository.save(project);
+
+    if (actor) {
+      const after = {
+        name: saved.name,
+        description: saved.description,
+        status: saved.status,
+        targetCompletionDate: saved.targetCompletionDate?.toISOString?.(),
+        clientId: saved.client?.id,
+      };
+      const changes = this.auditService.diff(before, after);
+      if (Object.keys(changes).length > 0) {
+        await this.auditService.recordSafe({
+          entityType: AuditEntityType.PROJECT,
+          entityId: id,
+          action: AuditAction.UPDATED,
+          changes,
+          userId: actor.id,
+          username: actor.username,
+        });
+      }
+    }
+
+    return saved;
   }
 
   /**
@@ -184,16 +239,26 @@ export class ProjectsService {
       .orderBy('project.createdAt', 'ASC');
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, actor?: AuditActor): Promise<void> {
     // 1. Buscamos el proyecto (esto ya valida que exista)
     const project = await this.findById(id);
 
     project.status = ProjectStatus.INACTIVE;
-    
+
     await this.projectsRepository.save(project);
 
     await this.projectsRepository.softDelete(project.id);
-    
+
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.PROJECT,
+        entityId: id,
+        action: AuditAction.DELETED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+
     this.logger.log(`Project soft deleted and status set to INACTIVE: ${id}`);
   }
 

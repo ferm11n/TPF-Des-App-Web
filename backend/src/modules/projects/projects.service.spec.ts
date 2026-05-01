@@ -4,6 +4,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { Project, ProjectStatus } from './entities/project.entity';
 import { Client, ClientStatus } from '../clients/entities/client.entity';
+import { AuditService } from '../audit/audit.service';
 
 describe('ProjectsService', () => {
   let service: ProjectsService;
@@ -49,11 +50,19 @@ describe('ProjectsService', () => {
       findOne: jest.fn(),
     };
 
+    const auditMock = {
+      record: jest.fn().mockResolvedValue(undefined),
+      recordSafe: jest.fn().mockResolvedValue(undefined),
+      diff: jest.fn(() => ({})),
+      listForEntity: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProjectsService,
         { provide: getRepositoryToken(Project), useValue: projectsRepo },
         { provide: getRepositoryToken(Client), useValue: clientsRepo },
+        { provide: AuditService, useValue: auditMock },
       ],
     }).compile();
 

@@ -5,12 +5,18 @@ import { ClientsService } from './clients.service';
 import { Client, ClientStatus } from './entities/client.entity';
 import { ClientContact, ContactType } from './entities/client-contact.entity';
 import { Project, ProjectStatus } from '../projects/entities/project.entity';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
 
 describe('ClientsService', () => {
   let service: ClientsService;
   let clientsRepo: any;
   let contactsRepo: any;
   let projectsRepo: any;
+  let auditService: jest.Mocked<AuditService>;
 
   const buildClient = (overrides: Partial<Client> = {}): Client =>
     ({
@@ -42,16 +48,33 @@ describe('ClientsService', () => {
       count: jest.fn().mockResolvedValue(0),
     };
 
+    const auditMock = {
+      record: jest.fn().mockResolvedValue(undefined),
+      recordSafe: jest.fn().mockResolvedValue(undefined),
+      diff: jest.fn((before: any, after: any) => {
+        const c: any = {};
+        for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+          if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) {
+            c[k] = { from: before[k], to: after[k] };
+          }
+        }
+        return c;
+      }),
+      listForEntity: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ClientsService,
         { provide: getRepositoryToken(Client), useValue: clientsRepo },
         { provide: getRepositoryToken(ClientContact), useValue: contactsRepo },
         { provide: getRepositoryToken(Project), useValue: projectsRepo },
+        { provide: AuditService, useValue: auditMock },
       ],
     }).compile();
 
     service = module.get(ClientsService);
+    auditService = module.get(AuditService) as any;
   });
 
   describe('create', () => {
@@ -203,6 +226,74 @@ describe('ClientsService', () => {
       expect(clientsRepo.save).toHaveBeenCalledWith(
         expect.objectContaining({ status: ClientStatus.INACTIVE }),
       );
+    });
+  });
+
+  describe('audit emission', () => {
+    const actor = { id: 'user-1', username: 'admin' };
+
+    it('create con actor registra audit con action=created', async () => {
+      const created = buildClient({ id: 'new-client' });
+      clientsRepo.save.mockResolvedValue(created);
+      clientsRepo.findOneOrFail.mockResolvedValue(created);
+
+      await service.create({ name: 'Acme' } as any, actor);
+
+      expect(auditService.recordSafe).toHaveBeenCalledWith(
+        expect.objectContaining({
+          entityType: AuditEntityType.CLIENT,
+          entityId: 'new-client',
+          action: AuditAction.CREATED,
+          userId: 'user-1',
+          username: 'admin',
+        }),
+      );
+    });
+
+    it('update con actor registra audit con action=updated y diff de campos modificados', async () => {
+      const client = buildClient({ name: 'old-name', status: ClientStatus.ACTIVE });
+      clientsRepo.findOne.mockResolvedValue(client);
+      clientsRepo.save.mockImplementation(async (c: Client) => c);
+
+      await service.update('client-1', { name: 'new-name' } as any, actor);
+
+      expect(auditService.recordSafe).toHaveBeenCalledWith(
+        expect.objectContaining({
+          entityType: AuditEntityType.CLIENT,
+          entityId: 'client-1',
+          action: AuditAction.UPDATED,
+          changes: { name: { from: 'old-name', to: 'new-name' } },
+        }),
+      );
+    });
+
+    it('remove con actor registra audit con action=deleted', async () => {
+      const client = buildClient();
+      clientsRepo.findOne.mockResolvedValue(client);
+      projectsRepo.count.mockResolvedValue(0);
+      clientsRepo.save.mockImplementation(async (c: Client) => c);
+
+      await service.remove('client-1', actor);
+
+      expect(auditService.recordSafe).toHaveBeenCalledWith(
+        expect.objectContaining({
+          entityType: AuditEntityType.CLIENT,
+          entityId: 'client-1',
+          action: AuditAction.DELETED,
+          userId: 'user-1',
+          username: 'admin',
+        }),
+      );
+    });
+
+    it('cuando NO se pasa actor, no llama a audit (backward compat)', async () => {
+      const client = buildClient();
+      clientsRepo.findOne.mockResolvedValue(client);
+      clientsRepo.save.mockImplementation(async (c: Client) => c);
+
+      await service.update('client-1', { name: 'x' } as any);
+
+      expect(auditService.recordSafe).not.toHaveBeenCalled();
     });
   });
 });

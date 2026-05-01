@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { User, UserRole, UserStatus } from './entities/user.entity';
+import { AuditService } from '../audit/audit.service';
 
 jest.mock('bcrypt', () => ({
   compare: jest.fn(),
@@ -42,10 +43,18 @@ describe('UsersService', () => {
 
   beforeEach(async () => {
     repo = repoMock();
+    const auditMock = {
+      record: jest.fn().mockResolvedValue(undefined),
+      recordSafe: jest.fn().mockResolvedValue(undefined),
+      diff: jest.fn(() => ({})),
+      listForEntity: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         { provide: getRepositoryToken(User), useValue: repo },
+        { provide: AuditService, useValue: auditMock },
       ],
     }).compile();
 

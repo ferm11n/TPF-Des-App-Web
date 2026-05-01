@@ -6,9 +6,10 @@ import { Project } from './entities/project.entity';
 import { Client } from '../clients/entities/client.entity';
 
 import { CsvExportModule } from '../../common/export/csv-export.module';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Project, Client]), CsvExportModule],
+  imports: [TypeOrmModule.forFeature([Project, Client]), CsvExportModule, AuditModule],
   providers: [ProjectsService],
   controllers: [ProjectsController],
   exports: [ProjectsService],

@@ -33,7 +33,16 @@ describe('ProjectDetailComponent', () => {
     http = TestBed.inject(HttpTestingController);
   }
 
-  afterEach(() => http?.verify());
+  function drainAudit(): void {
+    http
+      .match((req) => req.url.startsWith(`${environment.apiUrl}/audit`))
+      .forEach((r) => r.flush({ data: [], total: 0, page: 1, limit: 10 }));
+  }
+
+  afterEach(() => {
+    drainAudit();
+    http?.verify();
+  });
 
   it('carga el proyecto y muestra ready', () => {
     setup('p-1');

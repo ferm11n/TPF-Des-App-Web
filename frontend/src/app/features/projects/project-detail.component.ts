@@ -26,6 +26,7 @@ import {
   ConfirmDialogData,
 } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
+import { HistoryListComponent } from '../../shared/components/history-list/history-list.component';
 
 type ViewState = 'loading' | 'ready' | 'error';
 
@@ -45,6 +46,7 @@ type ViewState = 'loading' | 'ready' | 'error';
     LoadingSkeletonComponent,
     TaskListComponent,
     AvatarComponent,
+    HistoryListComponent,
   ],
   template: `
     @switch (state()) {
@@ -174,6 +176,12 @@ type ViewState = 'loading' | 'ready' | 'error';
               </ng-template>
               <div class="tab-content">
                 <app-task-list [projectId]="p.id"></app-task-list>
+              </div>
+            </mat-tab>
+
+            <mat-tab label="Historial">
+              <div class="tab-content">
+                <app-history-list entityType="Project" [entityId]="p.id"></app-history-list>
               </div>
             </mat-tab>
           </mat-tab-group>

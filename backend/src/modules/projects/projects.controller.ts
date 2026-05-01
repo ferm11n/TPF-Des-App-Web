@@ -18,7 +18,8 @@ import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { User, UserRole } from '../users/entities/user.entity';
 import { Project } from './entities/project.entity';
 import { CsvExportService } from '../../common/export/csv-export.service';
 
@@ -34,8 +35,14 @@ export class ProjectsController {
   @Post()
   @ApiOperation({ summary: 'Create a new project' })
   @ApiBearerAuth()
-  async create(@Body() createProjectDto: CreateProjectDto): Promise<Project> {
-    return this.projectsService.create(createProjectDto);
+  async create(
+    @Body() createProjectDto: CreateProjectDto,
+    @CurrentUser() user: User,
+  ): Promise<Project> {
+    return this.projectsService.create(createProjectDto, {
+      id: user.id,
+      username: user.username,
+    });
   }
 
   @Get('export')
@@ -93,8 +100,12 @@ export class ProjectsController {
   async update(
     @Param('id') id: string,
     @Body() updateProjectDto: UpdateProjectDto,
+    @CurrentUser() user: User,
   ): Promise<Project> {
-    return this.projectsService.update(id, updateProjectDto);
+    return this.projectsService.update(id, updateProjectDto, {
+      id: user.id,
+      username: user.username,
+    });
   }
 
   @Delete(':id')
@@ -103,7 +114,13 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Dar de baja un proyecto (admin/manager)' })
   @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string): Promise<void> {
-    return this.projectsService.remove(id);
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+  ): Promise<void> {
+    return this.projectsService.remove(id, {
+      id: user.id,
+      username: user.username,
+    });
   }
 }

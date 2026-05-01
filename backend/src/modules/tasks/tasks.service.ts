@@ -4,6 +4,12 @@ import { Repository } from 'typeorm';
 import { Task, TaskStatus } from './entities/task.entity';
 import { CreateTaskDto, UpdateTaskDto } from './dto/task.dto';
 import { ProjectsService } from '../projects/projects.service';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
+import { AuditActor } from '../clients/clients.service';
 
 @Injectable()
 export class TasksService {
@@ -11,9 +17,10 @@ export class TasksService {
     @InjectRepository(Task)
     private tasksRepository: Repository<Task>,
     private projectsService: ProjectsService,
+    private readonly auditService: AuditService,
   ) {}
 
-  async create(createTaskDto: CreateTaskDto): Promise<Task> {
+  async create(createTaskDto: CreateTaskDto, actor?: AuditActor): Promise<Task> {
     // Validar que el proyecto existe
     const project = await this.projectsService.findById(createTaskDto.projectId);
 
@@ -23,7 +30,17 @@ export class TasksService {
       project,
     });
 
-    return this.tasksRepository.save(task);
+    const saved = await this.tasksRepository.save(task);
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.TASK,
+        entityId: saved.id,
+        action: AuditAction.CREATED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+    return saved;
   }
 
   async findByProject(projectId: string): Promise<Task[]> {
@@ -48,8 +65,14 @@ export class TasksService {
     return task;
   }
 
-  async update(id: string, updateTaskDto: UpdateTaskDto): Promise<Task> {
+  async update(
+    id: string,
+    updateTaskDto: UpdateTaskDto,
+    actor?: AuditActor,
+  ): Promise<Task> {
     const task = await this.findById(id);
+
+    const before = { description: task.description, status: task.status };
 
     if (updateTaskDto.description !== undefined) {
       task.description = updateTaskDto.description;
@@ -59,17 +82,44 @@ export class TasksService {
       task.status = updateTaskDto.status;
     }
 
-    return this.tasksRepository.save(task);
+    const saved = await this.tasksRepository.save(task);
+
+    if (actor) {
+      const after = { description: saved.description, status: saved.status };
+      const changes = this.auditService.diff(before, after);
+      if (Object.keys(changes).length > 0) {
+        await this.auditService.recordSafe({
+          entityType: AuditEntityType.TASK,
+          entityId: id,
+          action: AuditAction.UPDATED,
+          changes,
+          userId: actor.id,
+          username: actor.username,
+        });
+      }
+    }
+
+    return saved;
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, actor?: AuditActor): Promise<void> {
     const task = await this.findById(id);
-    
+
     // 1. Cambiamos el estado a INACTIVE (baja)
     task.status = TaskStatus.INACTIVE;
     await this.tasksRepository.save(task);
-    
+
     await this.tasksRepository.softDelete(task.id);
+
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.TASK,
+        entityId: id,
+        action: AuditAction.DELETED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
   }
 
   async removeByProject(projectId: string): Promise<void> {

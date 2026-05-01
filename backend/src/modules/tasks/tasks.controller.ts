@@ -19,7 +19,8 @@ import { CreateTaskDto, UpdateTaskDto } from './dto/task.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { User, UserRole } from '../users/entities/user.entity';
 import { Task } from './entities/task.entity';
 import { CsvExportService } from '../../common/export/csv-export.service';
 
@@ -63,8 +64,14 @@ export class TasksController {
   @Post()
   @ApiOperation({ summary: 'Create a new task' })
   @ApiBearerAuth()
-  async create(@Body() createTaskDto: CreateTaskDto): Promise<Task> {
-    return this.tasksService.create(createTaskDto);
+  async create(
+    @Body() createTaskDto: CreateTaskDto,
+    @CurrentUser() user: User,
+  ): Promise<Task> {
+    return this.tasksService.create(createTaskDto, {
+      id: user.id,
+      username: user.username,
+    });
   }
 
   @Get()
@@ -93,8 +100,12 @@ export class TasksController {
   async update(
     @Param('id') id: string,
     @Body() updateTaskDto: UpdateTaskDto,
+    @CurrentUser() user: User,
   ): Promise<Task> {
-    return this.tasksService.update(id, updateTaskDto);
+    return this.tasksService.update(id, updateTaskDto, {
+      id: user.id,
+      username: user.username,
+    });
   }
 
   @Delete(':id')
@@ -103,7 +114,13 @@ export class TasksController {
   @ApiOperation({ summary: 'Dar de baja una tarea (admin/manager)' })
   @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string): Promise<void> {
-    return this.tasksService.remove(id);
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+  ): Promise<void> {
+    return this.tasksService.remove(id, {
+      id: user.id,
+      username: user.username,
+    });
   }
 }

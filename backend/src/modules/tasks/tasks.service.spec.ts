@@ -4,6 +4,7 @@ import { NotFoundException } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { Task, TaskStatus } from './entities/task.entity';
 import { ProjectsService } from '../projects/projects.service';
+import { AuditService } from '../audit/audit.service';
 
 describe('TasksService', () => {
   let service: TasksService;
@@ -31,6 +32,13 @@ describe('TasksService', () => {
       softDelete: jest.fn(),
     };
 
+    const auditMock = {
+      record: jest.fn().mockResolvedValue(undefined),
+      recordSafe: jest.fn().mockResolvedValue(undefined),
+      diff: jest.fn(() => ({})),
+      listForEntity: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TasksService,
@@ -39,6 +47,7 @@ describe('TasksService', () => {
           provide: ProjectsService,
           useValue: { findById: jest.fn() },
         },
+        { provide: AuditService, useValue: auditMock },
       ],
     }).compile();
 

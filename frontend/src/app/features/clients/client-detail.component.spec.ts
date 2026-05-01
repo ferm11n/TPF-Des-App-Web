@@ -30,7 +30,19 @@ describe('ClientDetailComponent', () => {
     http = TestBed.inject(HttpTestingController);
   }
 
-  afterEach(() => http?.verify());
+  // Drena requests al endpoint /audit que dispara <app-history-list> embebido.
+  // Este componente ya tiene su propio spec; acá solo necesitamos que no
+  // queden requests pendientes para que verify() pase.
+  function drainAudit(): void {
+    http
+      .match((req) => req.url.startsWith(`${environment.apiUrl}/audit`))
+      .forEach((r) => r.flush({ data: [], total: 0, page: 1, limit: 10 }));
+  }
+
+  afterEach(() => {
+    drainAudit();
+    http?.verify();
+  });
 
   it('carga el cliente y pasa a estado ready', () => {
     setup('c-1');

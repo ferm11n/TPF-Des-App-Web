@@ -18,6 +18,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { LoadingSkeletonComponent } from '../../shared/components/loading-skeleton/loading-skeleton.component';
+import { HistoryListComponent } from '../../shared/components/history-list/history-list.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -37,6 +38,7 @@ type ViewState = 'loading' | 'ready' | 'error';
     StatusBadgeComponent,
     ErrorStateComponent,
     LoadingSkeletonComponent,
+    HistoryListComponent,
   ],
   template: `
     @switch (state()) {
@@ -151,6 +153,13 @@ type ViewState = 'loading' | 'ready' | 'error';
                   }
                 </ul>
               }
+            </section>
+
+            <section class="card card--span">
+              <header class="card__head">
+                <h2 class="card__title">Historial de cambios</h2>
+              </header>
+              <app-history-list entityType="Client" [entityId]="c.id"></app-history-list>
             </section>
           </div>
         }

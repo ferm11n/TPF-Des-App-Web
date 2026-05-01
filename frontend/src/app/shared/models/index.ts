@@ -171,3 +171,36 @@ export interface TimeMetrics {
 }
 
 export type RoleAllowed = UserRole | UserRole[];
+
+// ==================== AUDIT ====================
+export type AuditEntityType =
+  | 'User'
+  | 'Client'
+  | 'Project'
+  | 'Task'
+  | 'ClientContact'
+  | 'Milestone';
+
+export type AuditAction = 'created' | 'updated' | 'deleted' | 'restored';
+
+export interface AuditChanges {
+  [field: string]: { from: unknown; to: unknown };
+}
+
+export interface AuditLog {
+  id: string;
+  entityType: AuditEntityType;
+  entityId: string;
+  action: AuditAction;
+  changes?: AuditChanges | null;
+  userId: string | null;
+  username: string | null;
+  createdAt: string;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+}

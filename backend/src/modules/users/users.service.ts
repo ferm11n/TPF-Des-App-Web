@@ -4,6 +4,12 @@ import { Repository } from 'typeorm';
 import { User, UserStatus, UserRole } from './entities/user.entity';
 import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
 import * as bcrypt from 'bcrypt';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
+import { AuditActor } from '../clients/clients.service';
 
 @Injectable()
 export class UsersService {
@@ -12,6 +18,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
+    private readonly auditService: AuditService,
   ) {}
 
   /**
@@ -127,12 +134,22 @@ export class UsersService {
 
   // ============ Standard Repository Methods ============
 
-  async create(createUserDto: CreateUserDto): Promise<User> {
-    return this.registerNewUser(
+  async create(createUserDto: CreateUserDto, actor?: AuditActor): Promise<User> {
+    const created = await this.registerNewUser(
       createUserDto.username,
       createUserDto.password,
       createUserDto.role,
     );
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.USER,
+        entityId: created.id,
+        action: AuditAction.CREATED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+    return created;
   }
 
   async findById(id: string): Promise<User> {
@@ -167,8 +184,18 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { username } });
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
+  async update(
+    id: string,
+    updateUserDto: UpdateUserDto,
+    actor?: AuditActor,
+  ): Promise<User> {
     const user = await this.findById(id);
+
+    const before = {
+      username: user.username,
+      role: user.role,
+      status: user.status,
+    };
 
     // Validar username único primero (evita guardar password si va a fallar)
     if (updateUserDto.username && updateUserDto.username !== user.username) {
@@ -197,7 +224,32 @@ export class UsersService {
       user.status = updateUserDto.status;
     }
 
-    return this.usersRepository.save(user);
+    const saved = await this.usersRepository.save(user);
+
+    if (actor) {
+      const after = {
+        username: saved.username,
+        role: saved.role,
+        status: saved.status,
+      };
+      const passwordChanged = !!updateUserDto.password;
+      const changes = this.auditService.diff(before, after);
+      if (passwordChanged) {
+        changes['password'] = { from: '***', to: '***' };
+      }
+      if (Object.keys(changes).length > 0) {
+        await this.auditService.recordSafe({
+          entityType: AuditEntityType.USER,
+          entityId: id,
+          action: AuditAction.UPDATED,
+          changes,
+          userId: actor.id,
+          username: actor.username,
+        });
+      }
+    }
+
+    return saved;
   }
 
   async findAll(): Promise<User[]> {

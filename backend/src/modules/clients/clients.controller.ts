@@ -18,7 +18,8 @@ import { CreateClientDto, UpdateClientDto } from './dto/client.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { UserRole } from '../users/entities/user.entity';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { User, UserRole } from '../users/entities/user.entity';
 import { Client } from './entities/client.entity';
 import { CsvExportService } from '../../common/export/csv-export.service';
 
@@ -34,8 +35,14 @@ export class ClientsController {
   @Post()
   @ApiOperation({ summary: 'Create a new client' })
   @ApiBearerAuth()
-  async create(@Body() createClientDto: CreateClientDto): Promise<Client> {
-    return this.clientsService.create(createClientDto);
+  async create(
+    @Body() createClientDto: CreateClientDto,
+    @CurrentUser() user: User,
+  ): Promise<Client> {
+    return this.clientsService.create(createClientDto, {
+      id: user.id,
+      username: user.username,
+    });
   }
 
   @Get('export')
@@ -87,8 +94,12 @@ export class ClientsController {
   async update(
     @Param('id') id: string,
     @Body() updateClientDto: UpdateClientDto,
+    @CurrentUser() user: User,
   ): Promise<Client> {
-    return this.clientsService.update(id, updateClientDto);
+    return this.clientsService.update(id, updateClientDto, {
+      id: user.id,
+      username: user.username,
+    });
   }
 
   @Delete(':id')
@@ -97,7 +108,13 @@ export class ClientsController {
   @ApiOperation({ summary: 'Dar de baja un cliente (admin/manager)' })
   @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string): Promise<void> {
-    return this.clientsService.remove(id);
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+  ): Promise<void> {
+    return this.clientsService.remove(id, {
+      id: user.id,
+      username: user.username,
+    });
   }
 }
