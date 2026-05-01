@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/.git
+**/.gitignore
+**/.DS_Store
+**/.env
+**/.env.local
+**/uploads
+**/.tasks
+**/PLAN-*.md
+**/.claude
+backend/scripts
+infra/supervisord.conf
+infra/Dockerfile

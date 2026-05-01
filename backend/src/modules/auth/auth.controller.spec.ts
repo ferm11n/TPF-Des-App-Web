@@ -47,6 +47,7 @@ describe('AuthController', () => {
           provide: UsersService,
           useValue: {
             updateOwnProfile: jest.fn(),
+            findById: jest.fn(),
           },
         },
       ],
@@ -105,6 +106,35 @@ describe('AuthController', () => {
         controller.removeAvatar,
       );
       expect(meta).toBe(204);
+    });
+  });
+
+  describe('me (GET /auth/me)', () => {
+    it('devuelve el user fresco del repo (no del JWT) sin password', async () => {
+      const fresh = {
+        ...principal,
+        firstName: 'Andrea',
+        email: 'andrea@x.com',
+      } as User;
+      usersService.findById.mockResolvedValue(fresh);
+
+      const result = await controller.me(principal);
+
+      expect(usersService.findById).toHaveBeenCalledWith('user-1');
+      expect(result).toEqual({
+        id: 'user-1',
+        username: 'admin',
+        status: principal.status,
+        role: principal.role,
+        avatarUrl: null,
+        firstName: 'Andrea',
+        lastName: null,
+        email: 'andrea@x.com',
+        phone: null,
+        bio: null,
+      });
+      // password NO está en la response
+      expect((result as any).password).toBeUndefined();
     });
   });
 

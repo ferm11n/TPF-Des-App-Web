@@ -1,6 +1,7 @@
 /// <reference types="multer" />
 import {
   Controller,
+  Get,
   Post,
   Put,
   Delete,
@@ -37,6 +38,31 @@ export class AuthController {
   @ApiOperation({ summary: 'Login con usuario y contraseña' })
   async login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Datos del usuario autenticado (para hidratar UI sin guardar info en sessionStorage)',
+  })
+  async me(@CurrentUser() user: User) {
+    // Re-fetch fresco del repo: el `user` del JWT puede ser stale
+    // (campos que cambiaron tras la emisión del token).
+    const fresh = await this.usersService.findById(user.id);
+    return {
+      id: fresh.id,
+      username: fresh.username,
+      status: fresh.status,
+      role: fresh.role,
+      avatarUrl: fresh.avatarUrl ?? null,
+      firstName: fresh.firstName ?? null,
+      lastName: fresh.lastName ?? null,
+      email: fresh.email ?? null,
+      phone: fresh.phone ?? null,
+      bio: fresh.bio ?? null,
+    };
   }
 
   @Post('change-password')
