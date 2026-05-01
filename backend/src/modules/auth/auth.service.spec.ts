@@ -70,6 +70,11 @@ describe('AuthService', () => {
           status: user.status,
           role: user.role,
           avatarUrl: null,
+          firstName: null,
+          lastName: null,
+          email: null,
+          phone: null,
+          bio: null,
         },
       });
       expect(jwtService.sign).toHaveBeenCalledWith({
@@ -77,6 +82,33 @@ describe('AuthService', () => {
         username: user.username,
         role: user.role,
       });
+    });
+
+    it('login expone firstName, lastName, email, phone, bio del usuario', async () => {
+      const user = buildUser({
+        firstName: 'Andrea',
+        lastName: 'Junes',
+        email: 'andrea@test.com',
+        phone: '+5491145678900',
+        bio: 'Project Manager',
+      });
+      usersService.findByUsernameOrNull.mockResolvedValue(user);
+      bcryptMock.compare.mockImplementation((async () => true) as any);
+
+      const result = await authService.login({
+        username: 'admin',
+        password: 'password123',
+      });
+
+      expect((result as any).user).toEqual(
+        expect.objectContaining({
+          firstName: 'Andrea',
+          lastName: 'Junes',
+          email: 'andrea@test.com',
+          phone: '+5491145678900',
+          bio: 'Project Manager',
+        }),
+      );
     });
 
     it('login expone avatarUrl del usuario cuando está seteado', async () => {

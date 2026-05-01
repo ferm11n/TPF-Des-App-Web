@@ -195,6 +195,11 @@ export class UsersService {
       username: user.username,
       role: user.role,
       status: user.status,
+      firstName: user.firstName ?? null,
+      lastName: user.lastName ?? null,
+      email: user.email ?? null,
+      phone: user.phone ?? null,
+      bio: user.bio ?? null,
     };
 
     // Validar username único primero (evita guardar password si va a fallar)
@@ -206,6 +211,19 @@ export class UsersService {
         throw new ConflictException('El nombre de usuario ya está en uso');
       }
       user.username = updateUserDto.username;
+    }
+
+    // Validar email único si viene y cambia
+    if (updateUserDto.email !== undefined && updateUserDto.email !== user.email) {
+      if (updateUserDto.email) {
+        const existing = await this.usersRepository.findOne({
+          where: { email: updateUserDto.email },
+        });
+        if (existing && existing.id !== id) {
+          throw new ConflictException('El email ya está en uso');
+        }
+      }
+      user.email = updateUserDto.email || null;
     }
 
     // Aplicar cambios sincrónicamente al objeto en memoria.
@@ -224,6 +242,11 @@ export class UsersService {
       user.status = updateUserDto.status;
     }
 
+    if (updateUserDto.firstName !== undefined) user.firstName = updateUserDto.firstName;
+    if (updateUserDto.lastName !== undefined) user.lastName = updateUserDto.lastName;
+    if (updateUserDto.phone !== undefined) user.phone = updateUserDto.phone;
+    if (updateUserDto.bio !== undefined) user.bio = updateUserDto.bio;
+
     const saved = await this.usersRepository.save(user);
 
     if (actor) {
@@ -231,6 +254,11 @@ export class UsersService {
         username: saved.username,
         role: saved.role,
         status: saved.status,
+        firstName: saved.firstName ?? null,
+        lastName: saved.lastName ?? null,
+        email: saved.email ?? null,
+        phone: saved.phone ?? null,
+        bio: saved.bio ?? null,
       };
       const passwordChanged = !!updateUserDto.password;
       const changes = this.auditService.diff(before, after);
@@ -250,6 +278,24 @@ export class UsersService {
     }
 
     return saved;
+  }
+
+  /**
+   * Self-service de perfil. Solo los 5 campos personales — no permite
+   * cambiar role/username/status/password (eso lo hace admin u otros flows).
+   */
+  async updateOwnProfile(
+    id: string,
+    dto: {
+      firstName?: string | null;
+      lastName?: string | null;
+      email?: string | null;
+      phone?: string | null;
+      bio?: string | null;
+    },
+    actor?: AuditActor,
+  ): Promise<User> {
+    return this.update(id, dto as UpdateUserDto, actor);
   }
 
   async findAll(): Promise<User[]> {

@@ -45,6 +45,11 @@ export class AuthService {
         status: user.status,
         role: user.role,
         avatarUrl: user.avatarUrl ?? null,
+        firstName: user.firstName ?? null,
+        lastName: user.lastName ?? null,
+        email: user.email ?? null,
+        phone: user.phone ?? null,
+        bio: user.bio ?? null,
       },
     };
   }

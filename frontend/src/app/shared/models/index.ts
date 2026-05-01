@@ -15,6 +15,19 @@ export interface AuthUser {
   status: UserStatus;
   role: UserRole;
   avatarUrl?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  bio?: string | null;
+}
+
+export interface UpdateProfileRequest {
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  bio?: string | null;
 }
 
 export interface AuthResponse {
@@ -48,6 +61,11 @@ export interface User {
   status: UserStatus;
   role: UserRole;
   avatarUrl?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  bio?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -56,6 +74,11 @@ export interface CreateUserRequest {
   username: string;
   password: string;
   role?: UserRole;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  bio?: string;
 }
 
 export interface UpdateUserRequest {
@@ -63,6 +86,11 @@ export interface UpdateUserRequest {
   password?: string;
   role?: UserRole;
   status?: UserStatus;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  bio?: string | null;
 }
 
 // ==================== CLIENT ====================

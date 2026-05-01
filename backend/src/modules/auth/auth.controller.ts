@@ -2,6 +2,7 @@
 import {
   Controller,
   Post,
+  Put,
   Delete,
   Body,
   HttpCode,
@@ -16,9 +17,11 @@ import { AuthService } from './auth.service';
 import { AvatarService } from './avatar.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
+import { UsersService } from '../users/users.service';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -26,6 +29,7 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private avatarService: AvatarService,
+    private usersService: UsersService,
   ) {}
 
   @Post('login')
@@ -45,6 +49,36 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.authService.changePassword(user.id, dto);
+  }
+
+  @Put('me/profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Actualizar datos personales del usuario autenticado (firstName, lastName, email, phone, bio)',
+  })
+  async updateProfile(
+    @CurrentUser() user: User,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    const updated = await this.usersService.updateOwnProfile(user.id, dto, {
+      id: user.id,
+      username: user.username,
+    });
+    return {
+      id: updated.id,
+      username: updated.username,
+      status: updated.status,
+      role: updated.role,
+      avatarUrl: updated.avatarUrl ?? null,
+      firstName: updated.firstName ?? null,
+      lastName: updated.lastName ?? null,
+      email: updated.email ?? null,
+      phone: updated.phone ?? null,
+      bio: updated.bio ?? null,
+    };
   }
 
   @Post('me/avatar')

@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { Component, effect, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -54,11 +54,103 @@ const MAX_BYTES = 2 * 1024 * 1024;
             [role]="user()?.role ?? null"
           ></app-avatar>
           <div class="profile__data">
-            <p class="profile__name">{{ user()?.username }}</p>
+            <p class="profile__name">{{ displayName() }}</p>
+            @if (displayName() !== (user()?.username ?? '')) {
+              <p class="profile__handle">{{ '@' + (user()?.username ?? '') }}</p>
+            }
             <p class="profile__role">{{ roleLabel() }}</p>
             <app-status-badge [status]="user()?.status ?? 'Activo'"></app-status-badge>
           </div>
         </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card__title">Datos personales</h2>
+        <p class="card__hint">
+          Estos datos los usás vos y los ven el resto de los usuarios cuando aparecés en historiales, listados, etc.
+        </p>
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="form">
+          <div class="form__grid">
+            <div class="form__row">
+              <label for="firstName">Nombre</label>
+              <input
+                id="firstName"
+                type="text"
+                formControlName="firstName"
+                class="input"
+                maxlength="50"
+                autocomplete="given-name"
+              />
+            </div>
+            <div class="form__row">
+              <label for="lastName">Apellido</label>
+              <input
+                id="lastName"
+                type="text"
+                formControlName="lastName"
+                class="input"
+                maxlength="50"
+                autocomplete="family-name"
+              />
+            </div>
+          </div>
+
+          <div class="form__row">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              class="input"
+              maxlength="255"
+              autocomplete="email"
+              placeholder="tu@email.com"
+            />
+            @if (profileForm.controls.email.touched && profileForm.controls.email.errors?.['email']) {
+              <p class="form__error">Ingresá un email válido.</p>
+            }
+          </div>
+
+          <div class="form__row">
+            <label for="phone">Teléfono</label>
+            <input
+              id="phone"
+              type="tel"
+              formControlName="phone"
+              class="input"
+              maxlength="30"
+              autocomplete="tel"
+              placeholder="+54 9 11 ..."
+            />
+          </div>
+
+          <div class="form__row">
+            <label for="bio">Bio / cargo</label>
+            <textarea
+              id="bio"
+              formControlName="bio"
+              class="input input--textarea"
+              maxlength="200"
+              rows="2"
+              placeholder="Project Manager, Dev Senior, etc."
+            ></textarea>
+          </div>
+
+          <div class="form__actions">
+            <button
+              type="submit"
+              class="btn btn--primary"
+              [disabled]="profileSaving() || profileForm.pristine || profileForm.invalid"
+            >
+              @if (profileSaving()) {
+                <app-spinner [size]="16"></app-spinner>
+                <span>Guardando...</span>
+              } @else {
+                <span>Guardar datos</span>
+              }
+            </button>
+          </div>
+        </form>
       </section>
 
       <section class="card">
@@ -224,6 +316,11 @@ const MAX_BYTES = 2 * 1024 * 1024;
         color: var(--text);
         margin: 0;
       }
+      &__handle {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        margin: 0;
+      }
       &__role {
         color: var(--text-muted);
         font-size: 0.92rem;
@@ -260,6 +357,16 @@ const MAX_BYTES = 2 * 1024 * 1024;
       display: flex;
       flex-direction: column;
       gap: 1rem;
+
+      &__grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+
+        @media (max-width: 640px) {
+          grid-template-columns: 1fr;
+        }
+      }
 
       &__row {
         display: flex;
@@ -300,6 +407,8 @@ const MAX_BYTES = 2 * 1024 * 1024;
         border-color: var(--accent);
         box-shadow: 0 0 0 3px var(--accent-soft);
       }
+
+      &--textarea { resize: vertical; min-height: 60px; }
     }
 
     .btn {
@@ -358,6 +467,7 @@ export class AccountComponent {
   readonly loading = signal(false);
   readonly uploading = signal(false);
   readonly preview = signal<string | null>(null);
+  readonly profileSaving = signal(false);
   private pendingFile: File | null = null;
 
   readonly form = this.fb.group(
@@ -375,11 +485,75 @@ export class AccountComponent {
     },
   );
 
+  readonly profileForm = this.fb.group({
+    firstName: [''],
+    lastName: [''],
+    email: ['', [Validators.email]],
+    phone: [''],
+    bio: [''],
+  });
+
+  constructor() {
+    // Cuando carga (o cambia) el user actual del signal, prellenar el form.
+    effect(() => {
+      const u = this.user();
+      if (!u) return;
+      this.profileForm.reset(
+        {
+          firstName: u.firstName ?? '',
+          lastName: u.lastName ?? '',
+          email: u.email ?? '',
+          phone: u.phone ?? '',
+          bio: u.bio ?? '',
+        },
+        { emitEvent: false },
+      );
+    });
+  }
+
   roleLabel(): string {
     const role = this.auth.role();
     if (role === 'admin') return 'Administrador';
     if (role === 'manager') return 'Manager';
     return 'Usuario';
+  }
+
+  /** Nombre completo si tiene firstName+lastName, sino username. */
+  displayName(): string {
+    const u = this.user();
+    if (!u) return '';
+    const fn = (u.firstName ?? '').trim();
+    const ln = (u.lastName ?? '').trim();
+    const full = `${fn} ${ln}`.trim();
+    return full || u.username;
+  }
+
+  saveProfile(): void {
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
+      return;
+    }
+    const raw = this.profileForm.getRawValue();
+    // Convertir strings vacíos a null para que el backend los limpie correctamente.
+    const payload = {
+      firstName: raw.firstName?.trim() || null,
+      lastName: raw.lastName?.trim() || null,
+      email: raw.email?.trim() || null,
+      phone: raw.phone?.trim() || null,
+      bio: raw.bio?.trim() || null,
+    };
+    this.profileSaving.set(true);
+    this.auth.updateProfile(payload).subscribe({
+      next: () => {
+        this.profileSaving.set(false);
+        this.profileForm.markAsPristine();
+        this.notify.success('Datos actualizados.');
+      },
+      error: () => {
+        this.profileSaving.set(false);
+        // El error interceptor ya muestra toast detallado.
+      },
+    });
   }
 
   // ============ Avatar ============

@@ -63,6 +63,16 @@ export class AppShellComponent {
     return 'Usuario';
   });
 
+  /** Nombre completo si tiene firstName+lastName, sino username. */
+  readonly displayName = computed(() => {
+    const u = this.user();
+    if (!u) return '';
+    const fn = (u.firstName ?? '').trim();
+    const ln = (u.lastName ?? '').trim();
+    const full = `${fn} ${ln}`.trim();
+    return full || u.username;
+  });
+
   toggleSidebar(): void {
     this.sidebarOpen.update((v) => !v);
   }

@@ -312,4 +312,57 @@ describe('UsersService', () => {
       );
     });
   });
+
+  describe('updateOwnProfile (self-service)', () => {
+    it('aplica firstName/lastName/email/phone/bio', async () => {
+      const user = buildUser();
+      repo.findOne!.mockImplementation(({ where }: any) => {
+        if (where.email) return null; // email no usado por nadie
+        if (where.username) return null;
+        return Promise.resolve(user);
+      });
+      repo.save!.mockImplementation(async (u) => u);
+
+      const result = await service.updateOwnProfile('user-1', {
+        firstName: 'Andrea',
+        lastName: 'Junes',
+        email: 'andrea@test.com',
+        phone: '+549',
+        bio: 'PM',
+      });
+
+      expect(result.firstName).toBe('Andrea');
+      expect(result.lastName).toBe('Junes');
+      expect(result.email).toBe('andrea@test.com');
+      expect(result.phone).toBe('+549');
+      expect(result.bio).toBe('PM');
+    });
+
+    it('rechaza email ya usado por otro usuario (ConflictException)', async () => {
+      const user = buildUser({ id: 'user-1' });
+      const other = buildUser({ id: 'user-2', email: 'taken@x.com' });
+      repo.findOne!.mockImplementation(({ where }: any) => {
+        if (where.email === 'taken@x.com') return Promise.resolve(other);
+        if (where.username) return null;
+        return Promise.resolve(user);
+      });
+
+      await expect(
+        service.updateOwnProfile('user-1', { email: 'taken@x.com' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('permite limpiar email pasando null', async () => {
+      const user = buildUser({ email: 'old@x.com' });
+      repo.findOne!.mockImplementation(({ where }: any) => {
+        if (where.email) return null;
+        if (where.username) return null;
+        return Promise.resolve(user);
+      });
+      repo.save!.mockImplementation(async (u) => u);
+
+      const result = await service.updateOwnProfile('user-1', { email: null });
+      expect(result.email).toBeNull();
+    });
+  });
 });

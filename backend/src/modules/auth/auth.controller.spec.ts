@@ -4,6 +4,7 @@ import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AvatarService } from './avatar.service';
+import { UsersService } from '../users/users.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { User, UserRole, UserStatus } from '../users/entities/user.entity';
 
@@ -11,6 +12,7 @@ describe('AuthController', () => {
   let controller: AuthController;
   let authService: jest.Mocked<AuthService>;
   let avatarService: jest.Mocked<AvatarService>;
+  let usersService: jest.Mocked<UsersService>;
 
   const principal: User = {
     id: 'user-1',
@@ -41,6 +43,12 @@ describe('AuthController', () => {
             removeAvatar: jest.fn(),
           },
         },
+        {
+          provide: UsersService,
+          useValue: {
+            updateOwnProfile: jest.fn(),
+          },
+        },
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -50,6 +58,7 @@ describe('AuthController', () => {
     controller = module.get(AuthController);
     authService = module.get(AuthService);
     avatarService = module.get(AvatarService);
+    usersService = module.get(UsersService);
   });
 
   describe('uploadAvatar', () => {
@@ -96,6 +105,48 @@ describe('AuthController', () => {
         controller.removeAvatar,
       );
       expect(meta).toBe(204);
+    });
+  });
+
+  describe('updateProfile', () => {
+    it('delega en UsersService.updateOwnProfile con el id del JWT y el dto', async () => {
+      const dto = {
+        firstName: 'Andrea',
+        lastName: 'Junes',
+        email: 'andrea@test.com',
+        phone: '+5491145678900',
+        bio: 'Project Manager',
+      };
+      usersService.updateOwnProfile.mockResolvedValue({
+        ...principal,
+        ...dto,
+      } as User);
+
+      const result = await controller.updateProfile(principal, dto);
+
+      expect(usersService.updateOwnProfile).toHaveBeenCalledWith(
+        'user-1',
+        dto,
+        { id: 'user-1', username: 'admin' },
+      );
+      expect(result).toEqual(
+        expect.objectContaining({
+          firstName: 'Andrea',
+          lastName: 'Junes',
+          email: 'andrea@test.com',
+          phone: '+5491145678900',
+          bio: 'Project Manager',
+        }),
+      );
+    });
+
+    it('propaga ConflictException si el email está duplicado', async () => {
+      usersService.updateOwnProfile.mockRejectedValue(
+        new Error('El email ya está en uso'),
+      );
+      await expect(
+        controller.updateProfile(principal, { email: 'duplicate@x.com' }),
+      ).rejects.toThrow('El email ya está en uso');
     });
   });
 });

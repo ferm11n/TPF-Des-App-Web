@@ -114,6 +114,40 @@ describe('AppShellComponent — visibilidad por rol', () => {
     expect(initial.getAttribute('data-tone')).toBe('admin');
   });
 
+  it('displayName muestra "FirstName LastName" cuando ambos están presentes', () => {
+    const authMock = buildAuthMock(UserRole.ADMIN);
+    // pisamos el user con firstName/lastName seteados
+    (authMock.user as any) = signal({
+      id: 'u-1',
+      username: 'admin',
+      status: UserStatus.ACTIVE,
+      role: UserRole.ADMIN,
+      firstName: 'Andrea',
+      lastName: 'Junes',
+    }).asReadonly();
+
+    TestBed.configureTestingModule({
+      imports: [AppShellComponent],
+      providers: [
+        provideRouter([]),
+        provideAnimations(),
+        { provide: AuthService, useValue: authMock },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.displayName()).toBe('Andrea Junes');
+  });
+
+  it('displayName cae a username cuando no hay firstName/lastName', () => {
+    setup(UserRole.MANAGER);
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+    // El mock por default crea user sin firstName/lastName, username === role
+    expect(fixture.componentInstance.displayName()).toBe('manager');
+  });
+
   it('logout delega en AuthService', () => {
     const { authMock } = setup(UserRole.ADMIN);
     const fixture = TestBed.createComponent(AppShellComponent);

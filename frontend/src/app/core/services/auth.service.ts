@@ -9,6 +9,7 @@ import {
   JwtPayload,
   LoginRequest,
   RoleAllowed,
+  UpdateProfileRequest,
   UserRole,
 } from '../../shared/models';
 import { API_BASE } from './api-base';
@@ -50,6 +51,20 @@ export class AuthService {
       `${API_BASE}/auth/change-password`,
       payload,
     );
+  }
+
+  /**
+   * Self-service: actualiza datos personales del usuario logueado.
+   * En éxito patchea el signal user para que toda la UI reaccione sin re-login.
+   */
+  updateProfile(payload: UpdateProfileRequest): Observable<AuthUser> {
+    return this.http
+      .put<AuthUser>(`${API_BASE}/auth/me/profile`, payload)
+      .pipe(
+        tap((updatedUser) => {
+          this.patchUser(updatedUser);
+        }),
+      );
   }
 
   logout(redirect = true): void {

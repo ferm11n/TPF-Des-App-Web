@@ -58,7 +58,7 @@
           [role]="user()?.role ?? null"
         ></app-avatar>
         <span class="shell__user-info">
-          <span class="shell__user-name">{{ user()?.username }}</span>
+          <span class="shell__user-name">{{ displayName() }}</span>
           <span class="shell__user-role">{{ roleLabel() }}</span>
         </span>
         <mat-icon class="shell__user-caret">expand_more</mat-icon>

@@ -156,6 +156,37 @@ type FormState = 'loading' | 'ready' | 'error';
             }
           </div>
 
+          <h3 class="form__section">Datos personales (opcionales)</h3>
+
+          <div class="form__row form__row--two">
+            <div class="form__col">
+              <label for="firstName">Nombre</label>
+              <input id="firstName" type="text" formControlName="firstName" class="input" maxlength="50" />
+            </div>
+            <div class="form__col">
+              <label for="lastName">Apellido</label>
+              <input id="lastName" type="text" formControlName="lastName" class="input" maxlength="50" />
+            </div>
+          </div>
+
+          <div class="form__row">
+            <label for="email">Email</label>
+            <input id="email" type="email" formControlName="email" class="input" maxlength="255" placeholder="user@empresa.com" />
+            @if (form.controls.email.touched && form.controls.email.errors?.['email']) {
+              <p class="form__error">Ingresá un email válido.</p>
+            }
+          </div>
+
+          <div class="form__row">
+            <label for="phone">Teléfono</label>
+            <input id="phone" type="tel" formControlName="phone" class="input" maxlength="30" placeholder="+54 9 11 ..." />
+          </div>
+
+          <div class="form__row">
+            <label for="bio">Bio / cargo</label>
+            <input id="bio" type="text" formControlName="bio" class="input" maxlength="200" placeholder="Project Manager, Dev Senior, etc." />
+          </div>
+
           <div class="form__actions">
             <a routerLink="/app/usuarios" class="btn btn--ghost">Cancelar</a>
             <button
@@ -207,6 +238,11 @@ export class UserFormComponent {
     ]),
     role: this.fb.nonNullable.control<UserRole>(UserRole.USER),
     status: this.fb.nonNullable.control<UserStatus>(UserStatus.ACTIVE),
+    firstName: this.fb.nonNullable.control(''),
+    lastName: this.fb.nonNullable.control(''),
+    email: this.fb.nonNullable.control('', [Validators.email]),
+    phone: this.fb.nonNullable.control(''),
+    bio: this.fb.nonNullable.control(''),
   });
 
   constructor() {
@@ -237,6 +273,11 @@ export class UserFormComponent {
       const payload: UpdateUserRequest = {
         username: value.username,
         role: value.role,
+        firstName: value.firstName?.trim() || null,
+        lastName: value.lastName?.trim() || null,
+        email: value.email?.trim() || null,
+        phone: value.phone?.trim() || null,
+        bio: value.bio?.trim() || null,
       };
       if (!this.isEditingSelf()) {
         payload.status = value.status;
@@ -261,6 +302,11 @@ export class UserFormComponent {
         password: value.password,
         role: value.role,
       };
+      if (value.firstName?.trim()) payload.firstName = value.firstName.trim();
+      if (value.lastName?.trim()) payload.lastName = value.lastName.trim();
+      if (value.email?.trim()) payload.email = value.email.trim();
+      if (value.phone?.trim()) payload.phone = value.phone.trim();
+      if (value.bio?.trim()) payload.bio = value.bio.trim();
       this.usersService
         .create(payload)
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -287,6 +333,11 @@ export class UserFormComponent {
             role: user.role,
             status: user.status,
             password: '',
+            firstName: user.firstName ?? '',
+            lastName: user.lastName ?? '',
+            email: user.email ?? '',
+            phone: user.phone ?? '',
+            bio: user.bio ?? '',
           });
           this.state.set('ready');
         },

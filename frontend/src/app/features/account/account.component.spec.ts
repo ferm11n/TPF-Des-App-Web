@@ -27,6 +27,7 @@ describe('AccountComponent — sección Foto de perfil', () => {
     user: userSignal,
     role: roleSignal,
     changePassword: jest.fn().mockReturnValue(of({ success: true })),
+    updateProfile: jest.fn(),
   };
 
   const avatars = {
@@ -90,6 +91,7 @@ describe('AccountComponent — sección Foto de perfil', () => {
     notify.success.mockReset();
     notify.error.mockReset();
     dialog.open.mockReset();
+    auth.updateProfile.mockReset();
 
     userSignal.set({
       id: 'user-1',
@@ -193,5 +195,73 @@ describe('AccountComponent — sección Foto de perfil', () => {
     dialog.open.mockReturnValue({ afterClosed: () => of(false) });
     component.confirmRemove();
     expect(avatars.remove).not.toHaveBeenCalled();
+  });
+
+  describe('Datos personales', () => {
+    it('saveProfile llama a auth.updateProfile con el payload del form (vacíos como null)', () => {
+      auth.updateProfile.mockReturnValue(
+        of({
+          id: 'user-1',
+          username: 'admin',
+          firstName: 'Andrea',
+          lastName: 'Junes',
+          email: 'a@x.com',
+          phone: null,
+          bio: null,
+          status: UserStatus.ACTIVE,
+          role: UserRole.ADMIN,
+        }),
+      );
+
+      component.profileForm.patchValue({
+        firstName: 'Andrea',
+        lastName: 'Junes',
+        email: 'a@x.com',
+      });
+      component.profileForm.markAsDirty();
+      component.saveProfile();
+
+      expect(auth.updateProfile).toHaveBeenCalledWith({
+        firstName: 'Andrea',
+        lastName: 'Junes',
+        email: 'a@x.com',
+        phone: null,
+        bio: null,
+      });
+      expect(notify.success).toHaveBeenCalledWith(
+        expect.stringMatching(/actualizad/i),
+      );
+    });
+
+    it('saveProfile NO dispara nada si el form es invalido (email malformado)', () => {
+      component.profileForm.patchValue({ email: 'no-es-email' });
+      component.saveProfile();
+      expect(auth.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('displayName devuelve "FirstName LastName" si están seteados', () => {
+      userSignal.set({
+        id: 'user-1',
+        username: 'admin',
+        role: UserRole.ADMIN,
+        status: UserStatus.ACTIVE,
+        avatarUrl: null,
+        firstName: 'Andrea',
+        lastName: 'Junes',
+      });
+      // Force effect to re-run con el nuevo valor
+      expect(component.displayName()).toBe('Andrea Junes');
+    });
+
+    it('displayName cae a username si no hay firstName/lastName', () => {
+      userSignal.set({
+        id: 'user-1',
+        username: 'admin',
+        role: UserRole.ADMIN,
+        status: UserStatus.ACTIVE,
+        avatarUrl: null,
+      });
+      expect(component.displayName()).toBe('admin');
+    });
   });
 });
