@@ -38,9 +38,14 @@ async function bootstrap() {
   //Compresion para mejorar performance
   app.use(compression());
 
-  //Habilitar CORS
+  // Habilitar CORS — soporta múltiples orígenes separados por coma
+  // (ej. CORS_ORIGIN=http://localhost:4200,https://atlas-frontend-als.pages.dev)
+  const corsOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:4200')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:4200',
+    origin: corsOrigins,
     credentials: true,
   });
 
