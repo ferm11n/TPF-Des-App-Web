@@ -21,6 +21,7 @@ import { ProjectTimeStatusComponent } from '../../shared/components/project-time
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { LoadingSkeletonComponent } from '../../shared/components/loading-skeleton/loading-skeleton.component';
 import { TaskListComponent } from '../tasks/task-list.component';
+import { TaskBoardComponent } from '../tasks/task-board.component';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -45,6 +46,7 @@ type ViewState = 'loading' | 'ready' | 'error';
     ErrorStateComponent,
     LoadingSkeletonComponent,
     TaskListComponent,
+    TaskBoardComponent,
     AvatarComponent,
     HistoryListComponent,
   ],
@@ -175,7 +177,7 @@ type ViewState = 'loading' | 'ready' | 'error';
                 </span>
               </ng-template>
               <div class="tab-content">
-                <app-task-list [projectId]="p.id"></app-task-list>
+                <app-task-board [projectId]="p.id"></app-task-board>
               </div>
             </mat-tab>
 
