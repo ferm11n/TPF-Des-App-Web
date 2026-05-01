@@ -15,6 +15,19 @@ import {
   AuditEntityType,
 } from '../audit/entities/audit-log.entity';
 import { AuditActor } from '../clients/clients.service';
+import {
+  PageQueryDto,
+  PaginatedResult,
+  SortOrder,
+} from '../../common/dto/page-query.dto';
+
+const PROJECT_SORTABLE_FIELDS = new Set([
+  'name',
+  'status',
+  'createdAt',
+  'updatedAt',
+  'targetCompletionDate',
+]);
 
 @Injectable()
 export class ProjectsService {
@@ -144,13 +157,32 @@ export class ProjectsService {
     return created;
   }
 
-  async findAll(): Promise<Project[]> {
-    // No filtramos por status: TypeORM excluye los soft-deleted (Baja)
-    // automáticamente vía @DeleteDateColumn. Devolvemos Activos + Finalizados
-    // para que el histórico siga siendo visible.
-    return this.projectsRepository.find({
-      relations: ['client', 'tasks'],
-    });
+  async findAll(query?: PageQueryDto): Promise<PaginatedResult<Project>> {
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const sort = PROJECT_SORTABLE_FIELDS.has(query?.sort ?? '')
+      ? (query!.sort as string)
+      : 'createdAt';
+    const order = query?.order ?? SortOrder.ASC;
+
+    const qb = this.projectsRepository
+      .createQueryBuilder('project')
+      .leftJoinAndSelect('project.client', 'client')
+      .leftJoinAndSelect('project.tasks', 'tasks');
+
+    if (query?.q) {
+      qb.where(
+        '(LOWER(project.name) LIKE :q OR LOWER(client.name) LIKE :q)',
+        { q: `%${query.q.toLowerCase()}%` },
+      );
+    }
+
+    qb.orderBy(`project.${sort}`, order)
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total, page, limit };
   }
 
   async findById(id: string): Promise<Project> {

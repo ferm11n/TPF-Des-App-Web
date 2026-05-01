@@ -31,6 +31,16 @@ describe('ClientsService', () => {
     } as Client);
 
   beforeEach(async () => {
+    const qb: any = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn(),
+    };
+
     clientsRepo = {
       findOne: jest.fn(),
       findOneOrFail: jest.fn(),
@@ -38,6 +48,8 @@ describe('ClientsService', () => {
       create: jest.fn((dto) => dto),
       save: jest.fn(async (c) => ({ ...c, id: c.id || 'client-1' })),
       softDelete: jest.fn(),
+      createQueryBuilder: jest.fn(() => qb),
+      __qb: qb,
     };
     contactsRepo = {
       delete: jest.fn(),
@@ -104,19 +116,26 @@ describe('ClientsService', () => {
     });
   });
 
-  describe('findAll', () => {
-    it('solo lista clientes activos con sus contactos y proyectos', async () => {
+  describe('findAll (paginado)', () => {
+    it('solo lista clientes activos con sus contactos y proyectos en shape paginado', async () => {
       const list = [buildClient(), buildClient({ id: 'client-2' })];
-      clientsRepo.find.mockResolvedValue(list);
+      clientsRepo.__qb.getManyAndCount.mockResolvedValue([list, 2]);
 
       const result = await service.findAll();
 
-      // Carga ambas relaciones para que el frontend pueda mostrar el conteo de proyectos
-      expect(clientsRepo.find).toHaveBeenCalledWith({
-        where: { status: ClientStatus.ACTIVE },
-        relations: ['contacts', 'projects'],
-      });
-      expect(result).toHaveLength(2);
+      expect(clientsRepo.__qb.where).toHaveBeenCalledWith(
+        'client.status = :status',
+        { status: ClientStatus.ACTIVE },
+      );
+      expect(clientsRepo.__qb.leftJoinAndSelect).toHaveBeenCalledWith(
+        'client.contacts',
+        'contacts',
+      );
+      expect(clientsRepo.__qb.leftJoinAndSelect).toHaveBeenCalledWith(
+        'client.projects',
+        'projects',
+      );
+      expect(result).toEqual({ data: list, total: 2, page: 1, limit: 20 });
     });
 
     it('expone los proyectos vinculados en el listado (regresión: el conteo en el front)', async () => {
@@ -125,13 +144,47 @@ describe('ClientsService', () => {
         id: 'client-1',
         projects: [projectStub],
       });
-      clientsRepo.find.mockResolvedValue([clientWithProjects]);
+      clientsRepo.__qb.getManyAndCount.mockResolvedValue([
+        [clientWithProjects],
+        1,
+      ]);
 
       const result = await service.findAll();
 
-      expect(result[0].projects).toBeDefined();
-      expect(result[0].projects).toHaveLength(1);
-      expect(result[0].projects[0].id).toBe('p-1');
+      expect(result.data[0].projects).toBeDefined();
+      expect(result.data[0].projects).toHaveLength(1);
+      expect(result.data[0].projects[0].id).toBe('p-1');
+    });
+
+    it('aplica skip/take según page y limit', async () => {
+      clientsRepo.__qb.getManyAndCount.mockResolvedValue([[], 0]);
+      await service.findAll({ page: 3, limit: 5 } as any);
+      expect(clientsRepo.__qb.skip).toHaveBeenCalledWith(10);
+      expect(clientsRepo.__qb.take).toHaveBeenCalledWith(5);
+    });
+
+    it('aplica search ILIKE-like (LOWER) sobre name', async () => {
+      clientsRepo.__qb.getManyAndCount.mockResolvedValue([[], 0]);
+      await service.findAll({ q: 'Acme' } as any);
+      expect(clientsRepo.__qb.andWhere).toHaveBeenCalledWith(
+        'LOWER(client.name) LIKE :q',
+        { q: '%acme%' },
+      );
+    });
+
+    it('orderBy con sort field permitido', async () => {
+      clientsRepo.__qb.getManyAndCount.mockResolvedValue([[], 0]);
+      await service.findAll({ sort: 'name', order: 'DESC' } as any);
+      expect(clientsRepo.__qb.orderBy).toHaveBeenCalledWith('client.name', 'DESC');
+    });
+
+    it('orderBy ignora sort field no permitido (cae a createdAt)', async () => {
+      clientsRepo.__qb.getManyAndCount.mockResolvedValue([[], 0]);
+      await service.findAll({ sort: 'password' } as any);
+      expect(clientsRepo.__qb.orderBy).toHaveBeenCalledWith(
+        'client.createdAt',
+        'ASC',
+      );
     });
   });
 

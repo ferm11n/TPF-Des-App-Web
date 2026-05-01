@@ -41,8 +41,8 @@ describe('ClientListComponent', () => {
 
     expect(cmp.state()).toBe('loading');
 
-    const req = http.expectOne(`${environment.apiUrl}/clients`);
-    req.flush([buildClient()]);
+    const req = http.expectOne((r) => r.url === `${environment.apiUrl}/clients`);
+    req.flush({ data: [buildClient()], total: 1, page: 1, limit: 100 });
     fixture.detectChanges();
 
     expect(cmp.state()).toBe('ready');
@@ -54,10 +54,12 @@ describe('ClientListComponent', () => {
     const cmp = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiUrl}/clients`).flush(
-      { message: 'boom' },
-      { status: 500, statusText: 'Server Error' },
-    );
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/clients`)
+      .flush(
+        { message: 'boom' },
+        { status: 500, statusText: 'Server Error' },
+      );
     fixture.detectChanges();
 
     expect(cmp.state()).toBe('error');
@@ -73,7 +75,9 @@ describe('ClientListComponent', () => {
       buildClient({ id: '2', name: 'Globex' }),
       buildClient({ id: '3', name: 'Stark Industries' }),
     ];
-    http.expectOne(`${environment.apiUrl}/clients`).flush(list);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/clients`)
+      .flush({ data: list, total: list.length, page: 1, limit: 100 });
     fixture.detectChanges();
 
     cmp.search = 'acme';
@@ -90,7 +94,9 @@ describe('ClientListComponent', () => {
     fixture.detectChanges();
 
     const list = [buildClient({ id: '1' }), buildClient({ id: '2', name: 'Other' })];
-    http.expectOne(`${environment.apiUrl}/clients`).flush(list);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/clients`)
+      .flush({ data: list, total: list.length, page: 1, limit: 100 });
     fixture.detectChanges();
 
     // Llamamos directo al método privado vía any (lo hace el confirm dialog en producción)
@@ -107,7 +113,9 @@ describe('ClientListComponent', () => {
     fixture.detectChanges();
 
     const list = [buildClient({ id: '1' })];
-    http.expectOne(`${environment.apiUrl}/clients`).flush(list);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/clients`)
+      .flush({ data: list, total: list.length, page: 1, limit: 100 });
     fixture.detectChanges();
 
     (cmp as any).remove(list[0]);

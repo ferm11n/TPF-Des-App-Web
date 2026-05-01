@@ -241,15 +241,15 @@ export class DashboardComponent {
   load(): void {
     this.state.set('loading');
     forkJoin({
-      clients: this.clientsService.list(),
-      projects: this.projectsService.list(),
+      clients: this.clientsService.list({ limit: 100 }),
+      projects: this.projectsService.list({ limit: 100 }),
       tasks: this.tasksService.list(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ clients, projects, tasks }) => {
-          this.clients.set(clients);
-          this.projects.set(projects);
+          this.clients.set(clients.data);
+          this.projects.set(projects.data);
           this.tasks.set(tasks);
           this.state.set('ready');
         },

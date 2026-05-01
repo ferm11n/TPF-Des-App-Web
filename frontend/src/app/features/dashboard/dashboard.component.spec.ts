@@ -40,8 +40,12 @@ describe('DashboardComponent', () => {
     projects: Project[],
     tasks: Task[],
   ): void {
-    http.expectOne(`${environment.apiUrl}/clients`).flush(clients);
-    http.expectOne(`${environment.apiUrl}/projects`).flush(projects);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/clients`)
+      .flush({ data: clients, total: clients.length, page: 1, limit: 100 });
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush({ data: projects, total: projects.length, page: 1, limit: 100 });
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/tasks`)
       .flush(tasks);
@@ -62,9 +66,11 @@ describe('DashboardComponent', () => {
     const cmp = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiUrl}/clients`).flush([]);
     http
-      .expectOne(`${environment.apiUrl}/projects`)
+      .expectOne((r) => r.url === `${environment.apiUrl}/clients`)
+      .flush({ data: [], total: 0, page: 1, limit: 100 });
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
       .flush({}, { status: 500, statusText: 'Server Error' });
     // forkJoin cancela la request de tasks pendiente; verify() lo permite
     http.match((r) => r.url === `${environment.apiUrl}/tasks`);

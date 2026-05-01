@@ -304,11 +304,11 @@ export class ProjectListComponent {
   load(): void {
     this.state.set('loading');
     this.projectsService
-      .list()
+      .list({ limit: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (projects) => {
-          this.projects.set(projects);
+        next: (res) => {
+          this.projects.set(res.data);
           this.state.set('ready');
         },
         error: () => this.state.set('error'),

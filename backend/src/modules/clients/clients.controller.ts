@@ -10,11 +10,13 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ClientsService } from './clients.service';
 import { CreateClientDto, UpdateClientDto } from './dto/client.dto';
+import { PageQueryDto, PaginatedResult } from '../../common/dto/page-query.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -74,10 +76,12 @@ export class ClientsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all active clients' })
+  @ApiOperation({
+    summary: 'List active clients with pagination/sort/search',
+  })
   @ApiBearerAuth()
-  async findAll(): Promise<Client[]> {
-    return this.clientsService.findAll();
+  async findAll(@Query() query: PageQueryDto): Promise<PaginatedResult<Client>> {
+    return this.clientsService.findAll(query);
   }
 
   @Get(':id')

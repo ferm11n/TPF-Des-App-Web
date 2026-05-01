@@ -55,10 +55,11 @@ describe('ProjectFormComponent', () => {
       const cmp = fixture.componentInstance;
       fixture.detectChanges();
 
-      http.expectOne(`${environment.apiUrl}/clients`).flush([
+      const __cs = [
         buildClient({ id: 'c-1', name: 'Acme', status: ClientStatus.ACTIVE }),
         buildClient({ id: 'c-2', name: 'Inactive', status: ClientStatus.INACTIVE }),
-      ]);
+      ];
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clients`).flush({ data: __cs, total: __cs.length, page: 1, limit: 100 });
 
       expect(cmp.activeClients()).toHaveLength(1);
       expect(cmp.activeClients()[0].id).toBe('c-1');
@@ -70,7 +71,7 @@ describe('ProjectFormComponent', () => {
       const cmp = fixture.componentInstance;
       fixture.detectChanges();
 
-      http.expectOne(`${environment.apiUrl}/clients`).flush([]);
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clients`).flush({ data: [], total: 0, page: 1, limit: 100 });
 
       cmp.form.controls.name.setValue('');
       cmp.submit();
@@ -84,7 +85,7 @@ describe('ProjectFormComponent', () => {
       const cmp = fixture.componentInstance;
       fixture.detectChanges();
 
-      http.expectOne(`${environment.apiUrl}/clients`).flush([buildClient()]);
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clients`).flush({ data: [buildClient()], total: 1, page: 1, limit: 100 });
 
       cmp.form.controls.name.setValue('Migración');
       cmp.form.controls.description.setValue('Mover infra');
@@ -115,7 +116,7 @@ describe('ProjectFormComponent', () => {
       const cmp = fixture.componentInstance;
       fixture.detectChanges();
 
-      http.expectOne(`${environment.apiUrl}/clients`).flush([]);
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clients`).flush({ data: [], total: 0, page: 1, limit: 100 });
 
       cmp.form.controls.name.setValue('Solo nombre');
       cmp.submit();
@@ -153,7 +154,7 @@ describe('ProjectFormComponent', () => {
         client: buildClient({ id: 'c-1' }),
       } as Project);
 
-      http.expectOne(`${environment.apiUrl}/clients`).flush([buildClient({ id: 'c-1' })]);
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clients`).flush({ data: [buildClient({ id: 'c-1' })], total: 1, page: 1, limit: 100 });
 
       expect(cmp.state()).toBe('ready');
       expect(cmp.form.controls.name.value).toBe('Existing');
@@ -176,9 +177,10 @@ describe('ProjectFormComponent', () => {
       } as Project);
 
       // El listado de clientes no incluye c-baja porque /clients filtra activos
-      http.expectOne(`${environment.apiUrl}/clients`).flush([
+      const __cs = [
         buildClient({ id: 'c-otro', name: 'Otro' }),
-      ]);
+      ];
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clients`).flush({ data: __cs, total: __cs.length, page: 1, limit: 100 });
 
       expect(cmp.warnInactiveClient()).toBe(true);
       expect(cmp.form.controls.clientId.value).toBeNull();
@@ -195,7 +197,7 @@ describe('ProjectFormComponent', () => {
         name: 'Existing',
         status: ProjectStatus.ACTIVE,
       } as Project);
-      http.expectOne(`${environment.apiUrl}/clients`).flush([]);
+      http.expectOne((r) => r.url === `${environment.apiUrl}/clients`).flush({ data: [], total: 0, page: 1, limit: 100 });
 
       cmp.form.controls.name.setValue('Renamed');
       cmp.submit();

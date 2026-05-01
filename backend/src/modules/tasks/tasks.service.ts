@@ -10,6 +10,18 @@ import {
   AuditEntityType,
 } from '../audit/entities/audit-log.entity';
 import { AuditActor } from '../clients/clients.service';
+import {
+  PageQueryDto,
+  PaginatedResult,
+  SortOrder,
+} from '../../common/dto/page-query.dto';
+
+const TASK_SORTABLE_FIELDS = new Set([
+  'description',
+  'status',
+  'createdAt',
+  'updatedAt',
+]);
 
 @Injectable()
 export class TasksService {
@@ -151,5 +163,44 @@ export class TasksService {
       where: { status: TaskStatus.PENDING },
       relations: ['project'],
     });
+  }
+
+  /**
+   * Listado paginado/filtrable. Usado por endpoint principal /tasks.
+   * - projectId: filtra por proyecto (opcional)
+   * - q: search en description
+   * - sort/order/page/limit: estándar PageQueryDto
+   */
+  async findPaginated(
+    projectId: string | undefined,
+    query: PageQueryDto,
+  ): Promise<PaginatedResult<Task>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const sort = TASK_SORTABLE_FIELDS.has(query.sort ?? '')
+      ? (query.sort as string)
+      : 'createdAt';
+    const order = query.order ?? SortOrder.ASC;
+
+    const qb = this.tasksRepository
+      .createQueryBuilder('task')
+      .leftJoinAndSelect('task.project', 'project');
+
+    if (projectId) {
+      qb.where('task.projectId = :projectId', { projectId });
+    }
+
+    if (query.q) {
+      qb.andWhere('LOWER(task.description) LIKE :q', {
+        q: `%${query.q.toLowerCase()}%`,
+      });
+    }
+
+    qb.orderBy(`task.${sort}`, order)
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total, page, limit };
   }
 }

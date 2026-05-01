@@ -270,13 +270,13 @@ export class ProjectFormComponent {
     this.state.set('loading');
     forkJoin({
       project: this.projectsService.getById(id),
-      clients: this.clientsService.list(),
+      clients: this.clientsService.list({ limit: 100 }),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ project, clients }) => {
           this.activeClients.set(
-            clients.filter((c) => c.status === ClientStatus.ACTIVE),
+            clients.data.filter((c) => c.status === ClientStatus.ACTIVE),
           );
           this.populateFromProject(project);
           this.state.set('ready');
@@ -288,12 +288,12 @@ export class ProjectFormComponent {
   private loadClientsOnly(): void {
     this.state.set('loading');
     this.clientsService
-      .list()
+      .list({ limit: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (clients) => {
+        next: (res) => {
           this.activeClients.set(
-            clients.filter((c) => c.status === ClientStatus.ACTIVE),
+            res.data.filter((c) => c.status === ClientStatus.ACTIVE),
           );
           this.state.set('ready');
         },

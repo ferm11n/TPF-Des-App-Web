@@ -16,11 +16,18 @@ import {
   AuditAction,
   AuditEntityType,
 } from '../audit/entities/audit-log.entity';
+import {
+  PageQueryDto,
+  PaginatedResult,
+  SortOrder,
+} from '../../common/dto/page-query.dto';
 
 export interface AuditActor {
   id: string;
   username: string;
 }
+
+const CLIENT_SORTABLE_FIELDS = new Set(['name', 'status', 'createdAt', 'updatedAt']);
 
 @Injectable()
 export class ClientsService {
@@ -140,11 +147,32 @@ export class ClientsService {
     return created;
   }
 
-  async findAll(): Promise<Client[]> {
-    return this.clientsRepository.find({
-      where: { status: ClientStatus.ACTIVE },
-      relations: ['contacts', 'projects'],
-    });
+  async findAll(query?: PageQueryDto): Promise<PaginatedResult<Client>> {
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const sort = CLIENT_SORTABLE_FIELDS.has(query?.sort ?? '')
+      ? (query!.sort as string)
+      : 'createdAt';
+    const order = query?.order ?? SortOrder.ASC;
+
+    const qb = this.clientsRepository
+      .createQueryBuilder('client')
+      .leftJoinAndSelect('client.contacts', 'contacts')
+      .leftJoinAndSelect('client.projects', 'projects')
+      .where('client.status = :status', { status: ClientStatus.ACTIVE });
+
+    if (query?.q) {
+      qb.andWhere('LOWER(client.name) LIKE :q', {
+        q: `%${query.q.toLowerCase()}%`,
+      });
+    }
+
+    qb.orderBy(`client.${sort}`, order)
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total, page, limit };
   }
 
   async findById(id: string): Promise<Client> {

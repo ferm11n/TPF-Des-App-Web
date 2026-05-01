@@ -109,7 +109,9 @@ describe('RBAC — ClientList', () => {
     const http = configureModule(role);
     const fixture = TestBed.createComponent(ClientListComponent);
     fixture.detectChanges();
-    http.expectOne(`${environment.apiUrl}/clients`).flush([buildClient()]);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/clients`)
+      .flush({ data: [buildClient()], total: 1, page: 1, limit: 100 });
     fixture.detectChanges();
     return { fixture, http };
   }
@@ -177,7 +179,9 @@ describe('RBAC — ProjectList', () => {
     const http = configureModule(role);
     const fixture = TestBed.createComponent(ProjectListComponent);
     fixture.detectChanges();
-    http.expectOne(`${environment.apiUrl}/projects`).flush([buildProject()]);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush({ data: [buildProject()], total: 1, page: 1, limit: 100 });
     fixture.detectChanges();
     return { fixture };
   }

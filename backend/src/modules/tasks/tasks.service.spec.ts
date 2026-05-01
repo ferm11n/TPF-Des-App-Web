@@ -23,6 +23,16 @@ describe('TasksService', () => {
     } as Task);
 
   beforeEach(async () => {
+    const qb: any = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn(),
+    };
+
     tasksRepo = {
       find: jest.fn(),
       findOne: jest.fn(),
@@ -30,6 +40,8 @@ describe('TasksService', () => {
       save: jest.fn(async (t) => ({ ...t, id: t.id || 'task-1' })),
       update: jest.fn(),
       softDelete: jest.fn(),
+      createQueryBuilder: jest.fn(() => qb),
+      __qb: qb,
     };
 
     const auditMock = {
@@ -141,6 +153,40 @@ describe('TasksService', () => {
         where: { status: TaskStatus.PENDING },
         relations: ['project'],
       });
+    });
+  });
+
+  describe('findPaginated', () => {
+    it('aplica filter por projectId, sort, skip, take y devuelve shape paginado', async () => {
+      tasksRepo.__qb.getManyAndCount.mockResolvedValue([[buildTask()], 1]);
+
+      const result = await service.findPaginated('proj-1', {
+        page: 2,
+        limit: 5,
+        sort: 'description',
+        order: 'DESC',
+      } as any);
+
+      expect(tasksRepo.__qb.where).toHaveBeenCalledWith(
+        'task.projectId = :projectId',
+        { projectId: 'proj-1' },
+      );
+      expect(tasksRepo.__qb.orderBy).toHaveBeenCalledWith(
+        'task.description',
+        'DESC',
+      );
+      expect(tasksRepo.__qb.skip).toHaveBeenCalledWith(5);
+      expect(tasksRepo.__qb.take).toHaveBeenCalledWith(5);
+      expect(result).toEqual({ data: expect.any(Array), total: 1, page: 2, limit: 5 });
+    });
+
+    it('aplica search en description con LOWER LIKE', async () => {
+      tasksRepo.__qb.getManyAndCount.mockResolvedValue([[], 0]);
+      await service.findPaginated(undefined, { q: 'Deploy' } as any);
+      expect(tasksRepo.__qb.andWhere).toHaveBeenCalledWith(
+        'LOWER(task.description) LIKE :q',
+        { q: '%deploy%' },
+      );
     });
   });
 });

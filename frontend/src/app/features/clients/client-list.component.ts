@@ -260,11 +260,11 @@ export class ClientListComponent {
   load(): void {
     this.state.set('loading');
     this.clientsService
-      .list()
+      .list({ limit: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (clients) => {
-          this.clients.set(clients);
+        next: (res) => {
+          this.clients.set(res.data);
           this.state.set('ready');
         },
         error: () => this.state.set('error'),

@@ -38,6 +38,16 @@ describe('ProjectsService', () => {
     } as Client);
 
   beforeEach(async () => {
+    const qb: any = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn(),
+    };
+
     projectsRepo = {
       findOne: jest.fn(),
       findOneOrFail: jest.fn(),
@@ -45,6 +55,8 @@ describe('ProjectsService', () => {
       create: jest.fn((dto) => dto),
       save: jest.fn(async (p) => ({ ...p, id: p.id || 'proj-1' })),
       softDelete: jest.fn(),
+      createQueryBuilder: jest.fn(() => qb),
+      __qb: qb,
     };
     clientsRepo = {
       findOne: jest.fn(),
@@ -187,20 +199,34 @@ describe('ProjectsService', () => {
     });
   });
 
-  describe('findAll', () => {
-    it('devuelve proyectos Activos y Finalizados (TypeORM excluye Baja)', async () => {
+  describe('findAll (paginado)', () => {
+    it('devuelve proyectos en shape paginado con relaciones cargadas', async () => {
       const list = [
         buildProject({ id: 'a', status: ProjectStatus.ACTIVE }),
         buildProject({ id: 'b', status: ProjectStatus.COMPLETED }),
       ];
-      projectsRepo.find.mockResolvedValue(list);
+      projectsRepo.__qb.getManyAndCount.mockResolvedValue([list, 2]);
 
       const result = await service.findAll();
 
-      expect(projectsRepo.find).toHaveBeenCalledWith({
-        relations: ['client', 'tasks'],
-      });
-      expect(result).toHaveLength(2);
+      expect(projectsRepo.__qb.leftJoinAndSelect).toHaveBeenCalledWith(
+        'project.client',
+        'client',
+      );
+      expect(projectsRepo.__qb.leftJoinAndSelect).toHaveBeenCalledWith(
+        'project.tasks',
+        'tasks',
+      );
+      expect(result).toEqual({ data: list, total: 2, page: 1, limit: 20 });
+    });
+
+    it('search en project.name OR client.name', async () => {
+      projectsRepo.__qb.getManyAndCount.mockResolvedValue([[], 0]);
+      await service.findAll({ q: 'Atlas' } as any);
+      expect(projectsRepo.__qb.where).toHaveBeenCalledWith(
+        '(LOWER(project.name) LIKE :q OR LOWER(client.name) LIKE :q)',
+        { q: '%atlas%' },
+      );
     });
   });
 

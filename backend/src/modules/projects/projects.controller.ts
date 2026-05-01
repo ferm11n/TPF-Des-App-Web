@@ -10,8 +10,10 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { PageQueryDto, PaginatedResult } from '../../common/dto/page-query.dto';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto';
@@ -80,10 +82,14 @@ export class ProjectsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all active projects' })
+  @ApiOperation({
+    summary: 'List projects with pagination/sort/search',
+  })
   @ApiBearerAuth()
-  async findAll(): Promise<Project[]> {
-    return this.projectsService.findAll();
+  async findAll(
+    @Query() query: PageQueryDto,
+  ): Promise<PaginatedResult<Project>> {
+    return this.projectsService.findAll(query);
   }
 
   @Get(':id')

@@ -44,7 +44,9 @@ describe('ProjectListComponent', () => {
     const cmp = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiUrl}/projects`).flush([buildProject()]);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush({ data: [buildProject()], total: 1, page: 1, limit: 100 });
     fixture.detectChanges();
 
     expect(cmp.state()).toBe('ready');
@@ -56,10 +58,12 @@ describe('ProjectListComponent', () => {
     const cmp = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiUrl}/projects`).flush(
-      { message: 'boom' },
-      { status: 500, statusText: 'Server Error' },
-    );
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush(
+        { message: 'boom' },
+        { status: 500, statusText: 'Server Error' },
+      );
     expect(cmp.state()).toBe('error');
   });
 
@@ -68,11 +72,14 @@ describe('ProjectListComponent', () => {
     const cmp = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiUrl}/projects`).flush([
+    const list = [
       buildProject({ id: '1', status: ProjectStatus.ACTIVE }),
       buildProject({ id: '2', status: ProjectStatus.COMPLETED, name: 'Done' }),
       buildProject({ id: '3', status: ProjectStatus.ACTIVE, name: 'Active 2' }),
-    ]);
+    ];
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush({ data: list, total: list.length, page: 1, limit: 100 });
     fixture.detectChanges();
 
     cmp.statusFilter.set(ProjectStatus.ACTIVE);
@@ -91,11 +98,14 @@ describe('ProjectListComponent', () => {
     const cmp = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiUrl}/projects`).flush([
+    const list = [
       buildProject({ id: '1', name: 'Proyecto Alfa', status: ProjectStatus.ACTIVE }),
       buildProject({ id: '2', name: 'Proyecto Beta', status: ProjectStatus.ACTIVE }),
       buildProject({ id: '3', name: 'Alfa 2', status: ProjectStatus.COMPLETED }),
-    ]);
+    ];
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush({ data: list, total: list.length, page: 1, limit: 100 });
     fixture.detectChanges();
 
     cmp.search = 'alfa';
@@ -112,7 +122,9 @@ describe('ProjectListComponent', () => {
     fixture.detectChanges();
 
     const p = buildProject({ id: 'p-1' });
-    http.expectOne(`${environment.apiUrl}/projects`).flush([p]);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush({ data: [p], total: 1, page: 1, limit: 100 });
     fixture.detectChanges();
 
     (cmp as any).complete(p);
@@ -130,7 +142,9 @@ describe('ProjectListComponent', () => {
     fixture.detectChanges();
 
     const list = [buildProject({ id: '1' }), buildProject({ id: '2' })];
-    http.expectOne(`${environment.apiUrl}/projects`).flush(list);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/projects`)
+      .flush({ data: list, total: list.length, page: 1, limit: 100 });
     fixture.detectChanges();
 
     (cmp as any).remove(list[0]);

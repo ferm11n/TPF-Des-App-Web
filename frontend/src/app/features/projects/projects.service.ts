@@ -1,21 +1,29 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   CreateProjectRequest,
+  PaginatedResponse,
   Project,
   ProjectStatus,
   UpdateProjectRequest,
 } from '../../shared/models';
 import { API_BASE } from '../../core/services/api-base';
+import { ListQuery } from '../clients/clients.service';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectsService {
   private readonly http = inject(HttpClient);
   private readonly endpoint = `${API_BASE}/projects`;
 
-  list(): Observable<Project[]> {
-    return this.http.get<Project[]>(this.endpoint);
+  list(query?: ListQuery): Observable<PaginatedResponse<Project>> {
+    let params = new HttpParams();
+    if (query?.page) params = params.set('page', String(query.page));
+    if (query?.limit) params = params.set('limit', String(query.limit));
+    if (query?.sort) params = params.set('sort', query.sort);
+    if (query?.order) params = params.set('order', query.order);
+    if (query?.q) params = params.set('q', query.q);
+    return this.http.get<PaginatedResponse<Project>>(this.endpoint, { params });
   }
 
   getById(id: string): Observable<Project> {
