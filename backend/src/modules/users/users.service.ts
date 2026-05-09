@@ -101,10 +101,11 @@ export class UsersService {
     }
 
     user.status = UserStatus.INACTIVE;
-    const deactivatedUser = await this.usersRepository.save(user);
-
+    await this.usersRepository.save(user); // Guardamos el status "Baja"
+    await this.usersRepository.softDelete(userId);
+    
     this.logger.log(`User deactivated: ${userId}`);
-    return deactivatedUser;
+    return user;
   }
 
   // ============ Standard Repository Methods ============
@@ -143,23 +144,31 @@ export class UsersService {
 
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
     const user = await this.findById(id);
+    // 1. Si es desactivar, usamos la función dedicada y RETORNAMOS (como en Clientes)
+    if (updateUserDto.status === UserStatus.INACTIVE && user.status === UserStatus.ACTIVE) {
+      return this.deactivateUser(id);
+    }
 
+    // 2. Si hay password, la hasheamos directo aquí (es más seguro y simple)
     if (updateUserDto.password) {
-      await this.changeUserPassword(id, updateUserDto.password, updateUserDto.password);
+      user.password = await bcrypt.hash(updateUserDto.password, 10);
+    }
+
+    // 3. Actualizamos los campos simples sobre el objeto "user"
+    if (updateUserDto.username) {
+      user.username = updateUserDto.username;
     }
 
     if (updateUserDto.role) {
-      await this.assignUserRole(id, updateUserDto.role);
+      user.role = updateUserDto.role;
     }
 
     if (updateUserDto.status) {
       user.status = updateUserDto.status;
     }
 
-    if (updateUserDto.username) {
-      user.username = updateUserDto.username;
-    }
-
+    // 4. Guardamos UNA SOLA VEZ al final
+    this.logger.log(`Updating user data for: ${id}`);
     return this.usersRepository.save(user);
   }
 
