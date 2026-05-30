@@ -7,6 +7,8 @@ import { UsersModule } from './modules/users/users.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { TasksModule } from './modules/tasks/tasks.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { MilestonesModule } from './modules/milestones/milestones.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -25,6 +27,8 @@ import { AppController } from './app.controller';
     ClientsModule,
     ProjectsModule,
     TasksModule,
+    AuditModule,
+    MilestonesModule,
   ],
   controllers: [AppController],
 })

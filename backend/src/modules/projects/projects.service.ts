@@ -9,6 +9,25 @@ import { Repository } from 'typeorm';
 import { Project, ProjectStatus } from './entities/project.entity';
 import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto';
 import { Client, ClientStatus } from '../clients/entities/client.entity';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
+import { AuditActor } from '../clients/clients.service';
+import {
+  PageQueryDto,
+  PaginatedResult,
+  SortOrder,
+} from '../../common/dto/page-query.dto';
+
+const PROJECT_SORTABLE_FIELDS = new Set([
+  'name',
+  'status',
+  'createdAt',
+  'updatedAt',
+  'targetCompletionDate',
+]);
 
 @Injectable()
 export class ProjectsService {
@@ -19,6 +38,7 @@ export class ProjectsService {
     private projectsRepository: Repository<Project>,
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
+    private readonly auditService: AuditService,
   ) {}
 
   /**
@@ -115,25 +135,59 @@ export class ProjectsService {
 
   // ============ Standard Repository Methods ============
 
-  async create(createProjectDto: CreateProjectDto): Promise<Project> {
-    return this.createProjectWithClient(
+  async create(
+    createProjectDto: CreateProjectDto,
+    actor?: AuditActor,
+  ): Promise<Project> {
+    const created = await this.createProjectWithClient(
       createProjectDto.name,
       createProjectDto.description,
       createProjectDto.targetCompletionDate,
       createProjectDto.clientId,
     );
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.PROJECT,
+        entityId: created.id,
+        action: AuditAction.CREATED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+    return created;
   }
 
-  async findAll(): Promise<Project[]> {
-    return this.projectsRepository.find({
-      where: { status: ProjectStatus.ACTIVE },
-      relations: ['client', 'tasks'],
-    });
+  async findAll(query?: PageQueryDto): Promise<PaginatedResult<Project>> {
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const sort = PROJECT_SORTABLE_FIELDS.has(query?.sort ?? '')
+      ? (query!.sort as string)
+      : 'createdAt';
+    const order = query?.order ?? SortOrder.ASC;
+
+    const qb = this.projectsRepository
+      .createQueryBuilder('project')
+      .leftJoinAndSelect('project.client', 'client')
+      .leftJoinAndSelect('project.tasks', 'tasks');
+
+    if (query?.q) {
+      qb.where(
+        '(LOWER(project.name) LIKE :q OR LOWER(client.name) LIKE :q)',
+        { q: `%${query.q.toLowerCase()}%` },
+      );
+    }
+
+    qb.orderBy(`project.${sort}`, order)
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total, page, limit };
   }
 
   async findById(id: string): Promise<Project> {
     const project = await this.projectsRepository.findOne({
-      where: { id, status: ProjectStatus.ACTIVE },
+      where: { id },
       relations: ['client', 'tasks'],
     });
 
@@ -144,8 +198,20 @@ export class ProjectsService {
     return project;
   }
 
-  async update(id: string, updateProjectDto: UpdateProjectDto): Promise<Project> {
+  async update(
+    id: string,
+    updateProjectDto: UpdateProjectDto,
+    actor?: AuditActor,
+  ): Promise<Project> {
     const project = await this.findById(id);
+
+    const before = {
+      name: project.name,
+      description: project.description,
+      status: project.status,
+      targetCompletionDate: project.targetCompletionDate?.toISOString?.(),
+      clientId: project.client?.id,
+    };
 
     // Reasignar cliente si se proporciona uno diferente
     if (updateProjectDto.clientId && updateProjectDto.clientId !== project.client?.id) {
@@ -168,19 +234,63 @@ export class ProjectsService {
       project.targetCompletionDate = new Date(updateProjectDto.targetCompletionDate);
     }
 
-    return this.projectsRepository.save(project);
+    const saved = await this.projectsRepository.save(project);
+
+    if (actor) {
+      const after = {
+        name: saved.name,
+        description: saved.description,
+        status: saved.status,
+        targetCompletionDate: saved.targetCompletionDate?.toISOString?.(),
+        clientId: saved.client?.id,
+      };
+      const changes = this.auditService.diff(before, after);
+      if (Object.keys(changes).length > 0) {
+        await this.auditService.recordSafe({
+          entityType: AuditEntityType.PROJECT,
+          entityId: id,
+          action: AuditAction.UPDATED,
+          changes,
+          userId: actor.id,
+          username: actor.username,
+        });
+      }
+    }
+
+    return saved;
   }
 
-  async remove(id: string): Promise<void> {
+  /**
+   * QueryBuilder listo para stream() — endpoint de export CSV.
+   * Hace LEFT JOIN con cliente para incluir el nombre.
+   */
+  buildExportQuery() {
+    return this.projectsRepository
+      .createQueryBuilder('project')
+      .leftJoinAndSelect('project.client', 'client')
+      .orderBy('project.createdAt', 'ASC');
+  }
+
+  async remove(id: string, actor?: AuditActor): Promise<void> {
     // 1. Buscamos el proyecto (esto ya valida que exista)
     const project = await this.findById(id);
 
     project.status = ProjectStatus.INACTIVE;
-    
+
     await this.projectsRepository.save(project);
 
     await this.projectsRepository.softDelete(project.id);
-    
+
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.PROJECT,
+        entityId: id,
+        action: AuditAction.DELETED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+
     this.logger.log(`Project soft deleted and status set to INACTIVE: ${id}`);
   }
 

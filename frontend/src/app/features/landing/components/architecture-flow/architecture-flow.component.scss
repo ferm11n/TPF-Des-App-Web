@@ -1,0 +1,297 @@
+/* ===================================================================
+   ATLAS — Architecture flow animation
+   =================================================================== */
+
+.flow-section {
+  position: relative;
+  padding: 6rem 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(59, 130, 246, 0.08), transparent 60%),
+    var(--bg-base);
+
+  &__header {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 3rem;
+  }
+
+  &__title {
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+
+  &__subtitle {
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+}
+
+/* ============ STAGE ============ */
+.flow-stage {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.6), rgba(7, 9, 15, 0.9)),
+    var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  padding: 2rem 1.5rem;
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  margin-bottom: 4rem;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(59, 130, 246, 0.08), transparent 70%);
+    pointer-events: none;
+  }
+}
+
+.flow-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  position: relative;
+
+  /* ============ Tube ============ */
+  .flow-tube {
+    stroke: rgba(148, 163, 184, 0.15);
+    stroke-width: 14;
+    stroke-linecap: round;
+    fill: none;
+
+    &--inner {
+      stroke: url(#tubeGradient);
+      stroke-width: 2;
+      animation: tube-pulse 6s linear infinite;
+    }
+
+    &--vertical-cyan {
+      stroke: rgba(34, 211, 238, 0.25);
+      stroke-width: 2;
+      stroke-dasharray: 4 4;
+    }
+  }
+
+  /* ============ Particles ============ */
+  .flow-particle {
+    &__label {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      fill: var(--text);
+      text-transform: uppercase;
+    }
+
+    &--req text { fill: #60A5FA; }
+    &--res text { fill: #67E8F9; }
+  }
+
+  /* ============ Nodes ============ */
+  .flow-node {
+    cursor: default;
+
+    &__bg {
+      fill: rgba(15, 23, 42, 0.85);
+      stroke: var(--border-strong);
+      stroke-width: 1;
+    }
+
+    &__halo {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      opacity: 0;
+      animation: node-halo 6s var(--ease) infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    &__icon {
+      color: var(--accent-hover);
+      animation: node-icon 6s var(--ease) infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    &__title {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      fill: var(--text);
+    }
+
+    &__sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--text-muted);
+    }
+  }
+
+  /* ============ Mini node (JWT box) ============ */
+  .flow-mini-node {
+    &__bg {
+      fill: rgba(34, 211, 238, 0.06);
+      stroke: rgba(34, 211, 238, 0.3);
+      stroke-width: 1;
+      animation: mini-pulse 6s var(--ease) infinite;
+    }
+
+    &__icon {
+      color: #67E8F9;
+    }
+
+    &__title {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--text);
+    }
+
+    &__sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      fill: var(--text-muted);
+    }
+  }
+
+  /* ============ Status badge ============ */
+  .flow-status {
+    &__bg {
+      fill: rgba(34, 211, 238, 0.08);
+      stroke: rgba(34, 211, 238, 0.3);
+      stroke-width: 1;
+    }
+
+    &__dot {
+      fill: #22D3EE;
+      animation: status-blink 2s ease-in-out infinite;
+    }
+
+    &__text {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      fill: #22D3EE;
+    }
+  }
+
+  .flow-latency {
+    text-anchor: end;
+    transform: translate(960px, 440px) !important;
+
+    &__label {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      fill: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    &__value {
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      fill: var(--text);
+    }
+  }
+}
+
+/* ============ Animations ============ */
+@keyframes tube-pulse {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+
+@keyframes node-halo {
+  0%, 100% { opacity: 0; }
+  10%, 22% { opacity: 0.8; }
+  16% { opacity: 1; }
+}
+
+@keyframes node-icon {
+  0%, 100% { opacity: 0.7; }
+  10%, 22% { opacity: 1; }
+}
+
+@keyframes mini-pulse {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  45%, 55% {
+    opacity: 1;
+  }
+}
+
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ============ STEPS ============ */
+.flow-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.flow-step {
+  padding: 1.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: all 0.3s var(--ease);
+
+  &:hover {
+    border-color: var(--accent);
+    background: var(--bg-surface-2);
+    transform: translateY(-2px);
+  }
+
+  &__num {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-hover);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  &__desc {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+}
+
+/* Reduced motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  .flow-svg * {
+    animation: none !important;
+  }
+  .flow-svg .flow-particle {
+    display: none;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .flow-stage {
+    padding: 1rem 0.5rem;
+  }
+}

@@ -42,7 +42,7 @@ coverage/
 .nyc_output/
 
 # Package managers
-package-lock.json
+# (package-lock.json se commitea para tener builds reproducibles en Render/CI)
 yarn.lock
 
 # Database
@@ -59,3 +59,6 @@ Thumbs.db
 venv/
 ENV/
 env/
+
+# Avatares en filesystem (solo cuando STORAGE_DRIVER=local)
+uploads/

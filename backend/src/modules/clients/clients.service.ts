@@ -11,6 +11,23 @@ import { Client, ClientStatus } from './entities/client.entity';
 import { ClientContact, ContactType } from './entities/client-contact.entity';
 import { CreateClientDto, UpdateClientDto } from './dto/client.dto';
 import { Project, ProjectStatus } from '../projects/entities/project.entity';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
+import {
+  PageQueryDto,
+  PaginatedResult,
+  SortOrder,
+} from '../../common/dto/page-query.dto';
+
+export interface AuditActor {
+  id: string;
+  username: string;
+}
+
+const CLIENT_SORTABLE_FIELDS = new Set(['name', 'status', 'createdAt', 'updatedAt']);
 
 @Injectable()
 export class ClientsService {
@@ -23,6 +40,7 @@ export class ClientsService {
     private contactsRepository: Repository<ClientContact>,
     @InjectRepository(Project)
     private projectsRepository: Repository<Project>,
+    private readonly auditService: AuditService,
   ) {}
 
   /**
@@ -109,15 +127,52 @@ export class ClientsService {
   }
 
 
-  async create(createClientDto: CreateClientDto): Promise<Client> {
-    return this.createClientWithContacts(createClientDto.name, createClientDto.contacts);
+  async create(
+    createClientDto: CreateClientDto,
+    actor?: AuditActor,
+  ): Promise<Client> {
+    const created = await this.createClientWithContacts(
+      createClientDto.name,
+      createClientDto.contacts,
+    );
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.CLIENT,
+        entityId: created.id,
+        action: AuditAction.CREATED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+    return created;
   }
 
-  async findAll(): Promise<Client[]> {
-    return this.clientsRepository.find({
-      where: { status: ClientStatus.ACTIVE },
-      relations: ['contacts'],
-    });
+  async findAll(query?: PageQueryDto): Promise<PaginatedResult<Client>> {
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const sort = CLIENT_SORTABLE_FIELDS.has(query?.sort ?? '')
+      ? (query!.sort as string)
+      : 'createdAt';
+    const order = query?.order ?? SortOrder.ASC;
+
+    const qb = this.clientsRepository
+      .createQueryBuilder('client')
+      .leftJoinAndSelect('client.contacts', 'contacts')
+      .leftJoinAndSelect('client.projects', 'projects')
+      .where('client.status = :status', { status: ClientStatus.ACTIVE });
+
+    if (query?.q) {
+      qb.andWhere('LOWER(client.name) LIKE :q', {
+        q: `%${query.q.toLowerCase()}%`,
+      });
+    }
+
+    qb.orderBy(`client.${sort}`, order)
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    const [data, total] = await qb.getManyAndCount();
+    return { data, total, page, limit };
   }
 
   async findById(id: string): Promise<Client> {
@@ -133,15 +188,36 @@ export class ClientsService {
     return client;
   }
 
-  async update(id: string, updateClientDto: UpdateClientDto): Promise<Client> {
+  async update(
+    id: string,
+    updateClientDto: UpdateClientDto,
+    actor?: AuditActor,
+  ): Promise<Client> {
     const client = await this.findById(id);
+
+    // Snapshot pre-cambio para diff
+    const before = { name: client.name, status: client.status };
 
     // Validar cambio de estado a "Inactivo"
     if (
       updateClientDto.status === ClientStatus.INACTIVE &&
       client.status === ClientStatus.ACTIVE
     ) {
-      return this.deactivateClientIfPossible(id);
+      const deactivated = await this.deactivateClientIfPossible(id);
+      if (actor) {
+        await this.auditService.recordSafe({
+          entityType: AuditEntityType.CLIENT,
+          entityId: id,
+          action: AuditAction.UPDATED,
+          changes: this.auditService.diff(before, {
+            name: deactivated.name,
+            status: deactivated.status,
+          }),
+          userId: actor.id,
+          username: actor.username,
+        });
+      }
+      return deactivated;
     }
 
     // Actualizar nombre
@@ -161,10 +237,40 @@ export class ClientsService {
       updatedClient.contacts = await this.updateClientContacts(id, updateClientDto.contacts);
     }
 
+    if (actor) {
+      const after = {
+        name: updatedClient.name,
+        status: updatedClient.status,
+      };
+      const changes = this.auditService.diff(before, after);
+      if (Object.keys(changes).length > 0) {
+        await this.auditService.recordSafe({
+          entityType: AuditEntityType.CLIENT,
+          entityId: id,
+          action: AuditAction.UPDATED,
+          changes,
+          userId: actor.id,
+          username: actor.username,
+        });
+      }
+    }
+
     return updatedClient;
   }
 
-  async remove(id: string): Promise<void> {
+  /**
+   * Devuelve un QueryBuilder listo para stream() — usado por el endpoint
+   * de export CSV. Solo trae clientes activos. No incluye relaciones
+   * para que el cursor sea eficiente sobre la tabla principal.
+   */
+  buildExportQuery() {
+    return this.clientsRepository
+      .createQueryBuilder('client')
+      .where('client.status = :status', { status: ClientStatus.ACTIVE })
+      .orderBy('client.createdAt', 'ASC');
+  }
+
+  async remove(id: string, actor?: AuditActor): Promise<void> {
     const client = await this.findById(id);
 
     //validamos regla de negocio
@@ -179,11 +285,21 @@ export class ClientsService {
       );
     }
 
-    client.status = ClientStatus.INACTIVE; 
+    client.status = ClientStatus.INACTIVE;
     await this.clientsRepository.save(client);
 
     await this.clientsRepository.softDelete(client.id);
-    
+
+    if (actor) {
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.CLIENT,
+        entityId: id,
+        action: AuditAction.DELETED,
+        userId: actor.id,
+        username: actor.username,
+      });
+    }
+
     this.logger.log(`Client soft deleted and status set to INACTIVE: ${id}`);
   }
 }

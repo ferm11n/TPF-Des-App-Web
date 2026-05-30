@@ -1,7 +1,22 @@
-<div class="login-container">
-  <div class="login-card">
-    <h1>Sistema de Gestión de Proyectos</h1>
-    <h2>Ingresar</h2>
+<div class="login">
+  <div class="login__bg" aria-hidden="true">
+    <div class="login__grid"></div>
+    <div class="login__glow"></div>
+  </div>
+
+  <a routerLink="/" class="login__back">
+    <span>←</span> Volver al inicio
+  </a>
+
+  <div class="login__card">
+    <a routerLink="/" class="brand brand--login">
+      <img src="img/logo.png" alt="Atlas" class="brand__logo" />
+    </a>
+
+    <div class="login__intro">
+      <h1>Bienvenido de vuelta</h1>
+      <p>Ingresá tus credenciales para acceder a tu espacio de trabajo.</p>
+    </div>
 
     @if (error) {
       <div class="error-message">
@@ -9,15 +24,16 @@
       </div>
     }
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login__form">
       <div class="form-group">
-        <label for="username">Usuario:</label>
+        <label for="username">Usuario</label>
         <input
           type="text"
           id="username"
           class="form-control"
           formControlName="username"
-          placeholder="Ingrese su usuario"
+          placeholder="tu.usuario"
+          autocomplete="username"
           [class.is-invalid]="submitted && f['username'].errors"
         />
         @if (submitted && f['username'].errors) {
@@ -33,13 +49,14 @@
       </div>
 
       <div class="form-group">
-        <label for="password">Contraseña:</label>
+        <label for="password">Contraseña</label>
         <input
           type="password"
           id="password"
           class="form-control"
           formControlName="password"
-          placeholder="Ingrese su contraseña"
+          placeholder="••••••••"
+          autocomplete="current-password"
           [class.is-invalid]="submitted && f['password'].errors"
         />
         @if (submitted && f['password'].errors) {
@@ -54,17 +71,18 @@
         }
       </div>
 
-      <button
-        type="submit"
-        class="btn btn-primary"
-        [disabled]="loading"
-      >
+      <button type="submit" class="btn btn--primary" [disabled]="loading">
         @if (loading) {
           Ingresando...
         } @else {
           Ingresar
+          <span class="btn__arrow">→</span>
         }
       </button>
     </form>
+
+    <p class="login__footer">
+      ¿Necesitás acceso? Contactá a tu administrador.
+    </p>
   </div>
 </div>

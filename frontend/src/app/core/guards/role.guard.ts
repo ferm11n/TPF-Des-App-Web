@@ -1,30 +1,27 @@
-import { Injectable } from '@angular/core';
-import {
-  Router,
-  CanActivate,
-  ActivatedRouteSnapshot,
-  RouterStateSnapshot,
-} from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { NotificationService } from '../services/notification.service';
+import { UserRole } from '../../shared/models';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class RoleGuard implements CanActivate {
-  constructor(private authService: AuthService, private router: Router) {}
+/**
+ * Guard parametrizable: usar como
+ *   { canActivate: [roleGuard([UserRole.ADMIN])] }
+ * o
+ *   { canActivate: [roleGuard([UserRole.ADMIN, UserRole.MANAGER])] }
+ */
+export const roleGuard =
+  (allowedRoles: UserRole[]): CanActivateFn =>
+  () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    const notify = inject(NotificationService);
 
-  canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
-    const requiredRoles = route.data['roles'] as string[];
-
-    if (!requiredRoles || requiredRoles.length === 0) {
+    if (auth.hasRole(allowedRoles)) {
       return true;
     }
 
-    if (this.authService.hasRole(requiredRoles)) {
-      return true;
-    }
-
-    this.router.navigate(['/']);
+    notify.error('No tenés permisos para acceder a esta sección');
+    router.navigate(['/app/dashboard']);
     return false;
-  }
-}
+  };

@@ -1,13 +1,49 @@
-FROM node:18-alpine
+# =====================================================================
+# Backend NestJS — multi-stage build, runtime con PM2 cluster.
+# Cumple consigna: NestJS + TypeORM + PM2.
+#
+# Usamos Debian slim (no alpine) porque sharp publica prebuilds nativos
+# para glibc/x64 — alpine fuerza compilar desde source y agrega 5+ min
+# al build inicial.
+# =====================================================================
+
+# ---------- Stage 1: build ----------
+FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-COPY backend/package*.json ./
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-RUN npm install
+COPY backend/tsconfig*.json ./
+COPY backend/src ./src
 
-COPY backend/ ./
+RUN npm run build && npm prune --omit=dev
+
+# ---------- Stage 2: runtime ----------
+FROM node:22-bookworm-slim AS runtime
+
+WORKDIR /app
+
+# tini para reaping de procesos zombi (PM2 forkea workers)
+RUN apt-get update && apt-get install -y --no-install-recommends tini wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# PM2 globalmente para correr el cluster en runtime
+RUN npm install -g pm2@5
+
+# Copiar solo lo necesario del builder
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package.json ./package.json
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://localhost:3000/health || exit 1
 
 EXPOSE 3000
 
-CMD ["npm", "run", "start:dev"]
+ENV NODE_ENV=production
+
+# pm2-runtime mantiene PM2 en foreground (compatible con Docker stop signals)
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["pm2-runtime", "start", "dist/main.js", "--name", "atlas-backend", "-i", "max"]

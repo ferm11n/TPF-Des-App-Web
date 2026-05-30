@@ -1,4 +1,4 @@
-import { IsString, IsEnum, IsOptional, IsUUID, MinLength, MaxLength, IsNotEmpty } from 'class-validator';
+import { IsString, IsEnum, IsOptional, IsUUID, MinLength, MaxLength, IsNotEmpty, ValidateIf } from 'class-validator';
 import { TaskStatus } from '../entities/task.entity';
 
 export class CreateTaskDto {
@@ -11,6 +11,10 @@ export class CreateTaskDto {
   @IsUUID()
   @IsNotEmpty()
   projectId!: string;
+
+  @IsOptional()
+  @IsUUID()
+  milestoneId?: string;
 }
 
 export class UpdateTaskDto {
@@ -24,4 +28,10 @@ export class UpdateTaskDto {
   @IsEnum(TaskStatus)
   @IsOptional()
   status?: TaskStatus;
+
+  // null permite desasignar la meta
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsUUID()
+  milestoneId?: string | null;
 }

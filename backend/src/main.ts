@@ -1,13 +1,23 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import compression from 'compression';
+import { join } from 'path';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Detrás de un proxy/load-balancer (Render, Fly, Heroku) confiar en X-Forwarded-*
+  // para que express-rate-limit cuente por IP real del cliente.
+  app.set('trust proxy', 1);
+
+  if ((process.env.STORAGE_DRIVER ?? 'r2').toLowerCase() === 'local') {
+    app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads/' });
+  }
 
   //Seguridad basica en los headers
   app.use(
@@ -28,9 +38,14 @@ async function bootstrap() {
   //Compresion para mejorar performance
   app.use(compression());
 
-  //Habilitar CORS
+  // Habilitar CORS — soporta múltiples orígenes separados por coma
+  // (ej. CORS_ORIGIN=http://localhost:4200,https://atlas-frontend-als.pages.dev)
+  const corsOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:4200')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:4200',
+    origin: corsOrigins,
     credentials: true,
   });
 
@@ -54,7 +69,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
 
-  const port = process.env.APP_PORT || 3000;
+  // Render/Fly/Heroku inyectan PORT; en local cae a APP_PORT o 3000.
+  const port = process.env.PORT || process.env.APP_PORT || 3000;
   await app.listen(port, () => {
     console.log(`Server andando en http://localhost:${port}`);
     console.log(`API Docs dispoible en http://localhost:${port}/api/docs`);
