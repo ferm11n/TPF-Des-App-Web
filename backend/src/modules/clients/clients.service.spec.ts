@@ -4,7 +4,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ClientsService } from './clients.service';
 import { Client, ClientStatus } from './entities/client.entity';
 import { ClientContact, ContactType } from './entities/client-contact.entity';
-import { Project, ProjectStatus } from '../projects/entities/project.entity';
+import { Project } from '../projects/entities/project.entity';
 import { AuditService } from '../audit/audit.service';
 import {
   AuditAction,
@@ -196,7 +196,7 @@ describe('ClientsService', () => {
   });
 
   describe('update con cambio de estado a INACTIVE', () => {
-    it('falla si el cliente tiene proyectos activos', async () => {
+    it('falla si el cliente tiene proyectos asociados (de cualquier estado)', async () => {
       const client = buildClient();
       clientsRepo.findOne.mockResolvedValue(client);
       projectsRepo.count.mockResolvedValue(2);
@@ -205,15 +205,13 @@ describe('ClientsService', () => {
         service.update('client-1', { status: ClientStatus.INACTIVE }),
       ).rejects.toThrow(ConflictException);
 
+      // Misma regla que remove(): cuenta TODOS los proyectos, sin filtrar por estado.
       expect(projectsRepo.count).toHaveBeenCalledWith({
-        where: {
-          client: { id: 'client-1' },
-          status: ProjectStatus.ACTIVE,
-        },
+        where: { client: { id: 'client-1' } },
       });
     });
 
-    it('da de baja el cliente cuando no tiene proyectos activos', async () => {
+    it('da de baja el cliente solo cuando no tiene ningún proyecto asociado', async () => {
       const client = buildClient();
       clientsRepo.findOne.mockResolvedValue(client);
       projectsRepo.count.mockResolvedValue(0);

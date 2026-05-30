@@ -3,6 +3,12 @@ import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { UserStatus } from '../users/entities/user.entity';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -12,6 +18,7 @@ export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
+    private readonly auditService: AuditService,
   ) {}
 
   async login(loginDto: LoginDto) {
@@ -27,6 +34,22 @@ export class AuthService {
     if (!isMatch) {
       this.logger.warn(`Login failed (bad password): ${loginDto.username}`);
       throw new UnauthorizedException('Credenciales inválidas');
+    }
+
+    // Un usuario dado de baja no puede iniciar sesión aunque las
+    // credenciales sean correctas. Se audita el intento bloqueado.
+    if (user.status !== UserStatus.ACTIVE) {
+      this.logger.warn(`Login blocked (inactive user): ${user.username}`);
+      await this.auditService.recordSafe({
+        entityType: AuditEntityType.USER,
+        entityId: user.id,
+        action: AuditAction.LOGIN_BLOCKED,
+        userId: user.id,
+        username: user.username,
+      });
+      throw new UnauthorizedException(
+        'Tu cuenta está inactiva. Contactá al administrador.',
+      );
     }
 
     const payload = {

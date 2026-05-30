@@ -92,7 +92,9 @@ export class ClientsController {
   }
 
   @Put(':id')
-  @ApiOperation({ summary: 'Update client' })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: 'Update client (admin/manager)' })
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   async update(

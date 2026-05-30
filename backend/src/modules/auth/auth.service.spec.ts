@@ -4,6 +4,11 @@ import { UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { User, UserRole, UserStatus } from '../users/entities/user.entity';
+import { AuditService } from '../audit/audit.service';
+import {
+  AuditAction,
+  AuditEntityType,
+} from '../audit/entities/audit-log.entity';
 
 jest.mock('bcrypt', () => ({
   compare: jest.fn(),
@@ -16,6 +21,7 @@ describe('AuthService', () => {
   let authService: AuthService;
   let usersService: jest.Mocked<UsersService>;
   let jwtService: jest.Mocked<JwtService>;
+  let auditService: jest.Mocked<AuditService>;
 
   const buildUser = (overrides: Partial<User> = {}): User => ({
     id: 'user-uuid-1',
@@ -43,12 +49,20 @@ describe('AuthService', () => {
           provide: JwtService,
           useValue: { sign: jest.fn().mockReturnValue('signed.jwt.token') },
         },
+        {
+          provide: AuditService,
+          useValue: {
+            record: jest.fn().mockResolvedValue(undefined),
+            recordSafe: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
     authService = module.get(AuthService);
     usersService = module.get(UsersService);
     jwtService = module.get(JwtService);
+    auditService = module.get(AuditService) as any;
   });
 
   describe('login', () => {
@@ -143,6 +157,39 @@ describe('AuthService', () => {
       await expect(
         authService.login({ username: 'admin', password: 'wrong' }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('rechaza el login de un usuario en estado Baja aunque el password sea correcto', async () => {
+      const inactive = buildUser({ status: UserStatus.INACTIVE });
+      usersService.findByUsernameOrNull.mockResolvedValue(inactive);
+      bcryptMock.compare.mockImplementation((async () => true) as any);
+
+      await expect(
+        authService.login({ username: 'admin', password: 'password123' }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      // No debe emitir token para un usuario inactivo
+      expect(jwtService.sign).not.toHaveBeenCalled();
+    });
+
+    it('audita el intento de login bloqueado de un usuario inactivo (LOGIN_BLOCKED)', async () => {
+      const inactive = buildUser({ status: UserStatus.INACTIVE });
+      usersService.findByUsernameOrNull.mockResolvedValue(inactive);
+      bcryptMock.compare.mockImplementation((async () => true) as any);
+
+      await expect(
+        authService.login({ username: 'admin', password: 'password123' }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(auditService.recordSafe).toHaveBeenCalledWith(
+        expect.objectContaining({
+          entityType: AuditEntityType.USER,
+          entityId: inactive.id,
+          action: AuditAction.LOGIN_BLOCKED,
+          userId: inactive.id,
+          username: inactive.username,
+        }),
+      );
     });
 
     it('no expone si el error fue por usuario o por contraseña', async () => {

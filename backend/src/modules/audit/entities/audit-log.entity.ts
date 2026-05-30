@@ -20,6 +20,7 @@ export enum AuditAction {
   UPDATED = 'updated',
   DELETED = 'deleted',
   RESTORED = 'restored',
+  LOGIN_BLOCKED = 'login_blocked',
 }
 
 export interface AuditChanges {

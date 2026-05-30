@@ -23,6 +23,7 @@ const ACTION_LABEL: Record<string, string> = {
   updated: 'Modificado',
   deleted: 'Dado de baja',
   restored: 'Restaurado',
+  login_blocked: 'Login bloqueado',
 };
 
 const ACTION_TONE: Record<string, string> = {
@@ -30,6 +31,7 @@ const ACTION_TONE: Record<string, string> = {
   updated: 'blue',
   deleted: 'red',
   restored: 'gray',
+  login_blocked: 'red',
 };
 
 @Component({

@@ -209,7 +209,12 @@ export type AuditEntityType =
   | 'ClientContact'
   | 'Milestone';
 
-export type AuditAction = 'created' | 'updated' | 'deleted' | 'restored';
+export type AuditAction =
+  | 'created'
+  | 'updated'
+  | 'deleted'
+  | 'restored'
+  | 'login_blocked';
 
 export interface AuditChanges {
   [field: string]: { from: unknown; to: unknown };
