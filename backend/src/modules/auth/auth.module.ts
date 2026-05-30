@@ -7,6 +7,7 @@ import { AvatarService } from './avatar.service';
 import { JwtStrategy } from './jwt.strategy';
 import { UsersModule } from '../users/users.module';
 import { StorageModule } from '../../common/storage/storage.module';
+import { AuditModule } from '../audit/audit.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
@@ -14,6 +15,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     UsersModule,
     PassportModule,
     StorageModule,
+    AuditModule,
     JwtModule.registerAsync({
         imports: [ConfigModule],
         inject: [ConfigService],

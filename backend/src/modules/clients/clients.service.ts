@@ -10,7 +10,7 @@ import { Repository } from 'typeorm';
 import { Client, ClientStatus } from './entities/client.entity';
 import { ClientContact, ContactType } from './entities/client-contact.entity';
 import { CreateClientDto, UpdateClientDto } from './dto/client.dto';
-import { Project, ProjectStatus } from '../projects/entities/project.entity';
+import { Project } from '../projects/entities/project.entity';
 import { AuditService } from '../audit/audit.service';
 import {
   AuditAction,
@@ -105,16 +105,18 @@ export class ClientsService {
   private async deactivateClientIfPossible(clientId: string): Promise<Client> {
     this.logger.debug(`Attempting to deactivate client: ${clientId}`);
 
-    const activeProjectCount = await this.projectsRepository.count({
-      where: { client: { id: clientId }, status: ProjectStatus.ACTIVE },
+    // Misma regla que remove(): un cliente con cualquier proyecto asociado
+    // (sin importar su estado) no puede darse de baja.
+    const projectCount = await this.projectsRepository.count({
+      where: { client: { id: clientId } },
     });
 
-    if (activeProjectCount > 0) {
+    if (projectCount > 0) {
       this.logger.warn(
-        `Cannot deactivate client ${clientId}: has ${activeProjectCount} active projects`,
+        `Cannot deactivate client ${clientId}: has ${projectCount} associated project(s)`,
       );
       throw new ConflictException(
-        `Cannot deactivate client with ${activeProjectCount} active project(s)`,
+        `Cannot deactivate client with ${projectCount} associated project(s)`,
       );
     }
 
