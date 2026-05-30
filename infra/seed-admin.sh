@@ -22,7 +22,7 @@ ON CONFLICT (username) DO UPDATE
 "
 
 echo ""
-echo "✓ Usuario seedeado:"
+echo "Usuario seedeado:"
 echo "  username: $USERNAME"
 echo "  password: $PASSWORD"
 echo "  role:     $ROLE"

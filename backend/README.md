@@ -97,14 +97,14 @@ Una vez que el servidor esté corriendo, acceder a: `http://localhost:3000/api/d
 
 ## Patrones y Buenas Prácticas
 
-- ✅ **MVC + SOLID**: Controladores, Servicios, Repositorios
-- ✅ **DTOs con Validación**: class-validator para entrada
-- ✅ **Autenticación JWT**: Token bearer en headers
-- ✅ **Autorización RBAC**: Roles (admin, manager, user)
-- ✅ **Soft Deletes**: @DeleteDateColumn de TypeORM
-- ✅ **Relaciones Contextuales**: Integridad referencial en BD
-- ✅ **Transacciones**: Operaciones ACID con TypeORM
-- ✅ **Documentación Swagger**: Todos los endpoints documentados
+- **MVC + SOLID**: Controladores, Servicios, Repositorios
+- **DTOs con Validación**: class-validator para entrada
+- **Autenticación JWT**: Token bearer en headers
+- **Autorización RBAC**: Roles (admin, manager, user)
+- **Soft Deletes**: @DeleteDateColumn de TypeORM
+- **Relaciones Contextuales**: Integridad referencial en BD
+- **Transacciones**: Operaciones ACID con TypeORM
+- **Documentación Swagger**: Todos los endpoints documentados
 
 ## Información de Seguridad
 

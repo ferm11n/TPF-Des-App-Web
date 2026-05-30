@@ -62,14 +62,14 @@ frontend/
 
 ## Patrones y Buenas Prácticas
 
-- ✅ **Componentes Standalone**: Sin NgModules, más moderno y eficiente
-- ✅ **Lazy Loading**: Carga perezosa de rutas
-- ✅ **RxJS Reactivo**: Gestión de estado con observables
-- ✅ **Guards de Ruta**: Protección de rutas autenticadas
-- ✅ **Interceptors HTTP**: Inyección automática de JWT
-- ✅ **Separación de Capas**: Core, Features, Shared
-- ✅ **Tipado Fuerte**: TypeScript con tipos definidos
-- ✅ **Responsive Design**: Mobile-first approach
+- **Componentes Standalone**: Sin NgModules, más moderno y eficiente
+- **Lazy Loading**: Carga perezosa de rutas
+- **RxJS Reactivo**: Gestión de estado con observables
+- **Guards de Ruta**: Protección de rutas autenticadas
+- **Interceptors HTTP**: Inyección automática de JWT
+- **Separación de Capas**: Core, Features, Shared
+- **Tipado Fuerte**: TypeScript con tipos definidos
+- **Responsive Design**: Mobile-first approach
 
 ## Autenticación y Autorización
 

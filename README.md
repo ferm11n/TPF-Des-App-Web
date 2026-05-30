@@ -2,7 +2,7 @@
 
 Aplicación web empresarial para la gestión de proyectos, clientes y tareas. Desarrollada con **NestJS** (Backend), **Angular** (Frontend), **PostgreSQL** (Base de datos), **Nginx** (Web server) y **PM2** (Gestor de procesos).
 
-## 📋 Panorama General
+## Panorama General
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -19,7 +19,7 @@ Aplicación web empresarial para la gestión de proyectos, clientes y tareas. De
          PM2 (Process Manager - Producción)
 ```
 
-## 🚀 Características Principales
+## Características Principales
 
 - **Autenticación JWT**: Seguridad basada en tokens
 - **RBAC (Control de Acceso basado en Roles)**: Admin, Manager, User
@@ -33,7 +33,7 @@ Aplicación web empresarial para la gestión de proyectos, clientes y tareas. De
 - **Responsive Design**: Interfaz adaptable
 - **Transacciones ACID**: Integridad de datos
 
-## 📁 Estructura del Proyecto
+## Estructura del Proyecto
 
 ```
 .
@@ -66,7 +66,7 @@ Aplicación web empresarial para la gestión de proyectos, clientes y tareas. De
 └── README.md                  # Este archivo
 ```
 
-## 🛠️ Tecnologías
+## Tecnologías
 
 | Capa | Tecnología | Versión | Propósito |
 |------|-----------|---------|----------|
@@ -81,14 +81,14 @@ Aplicación web empresarial para la gestión de proyectos, clientes y tareas. De
 | Infra | PM2 | Latest | Gestor procesos |
 | Infra | Docker | Latest | Containerización |
 
-## 🔑 Requisitos Previos
+## Requisitos Previos
 
 - Node.js 18+
 - npm 9+ / yarn
 - PostgreSQL 12+
 - Git
 
-## 💻 Instalación Local
+## Instalación Local
 
 ### 1. Clonar y configurar
 
@@ -127,7 +127,7 @@ npm start
 # Aplicación disponible en http://localhost:4200
 ```
 
-## 🔐 Credenciales de Prueba
+## Credenciales de Prueba
 
 Usuario por defecto creado por migrations (pendiente implementar):
 
@@ -137,13 +137,13 @@ Contraseña: password123
 Rol: admin
 ```
 
-## 📚 Documentación
+## Documentación
 
 - **Backend API**: [backend/README.md](backend/README.md)
 - **Frontend App**: [frontend/README.md](frontend/README.md)
 - **Especificaciones**: [Lineamientos-Tecnicos.md](Lineamientos-Tecnicos.md)
 
-## 🚢 Despliegue a Producción
+## Despliegue a Producción
 
 ### Opción 1: PM2 en el servidor
 
@@ -176,7 +176,7 @@ docker-compose -f infra/docker-compose.yml up -d
 certbot certonly --webroot -w /var/www/proyecto-gestestion/frontend/dist -d ejemplo.com
 ```
 
-## 🧪 Testing
+## Testing
 
 ```bash
 # Backend
@@ -188,7 +188,7 @@ cd frontend
 npm run test
 ```
 
-## 📊 Monitoreo
+## Monitoreo
 
 Con PM2:
 
@@ -198,16 +198,16 @@ pm2 logs proyecto-backend
 pm2 status
 ```
 
-## 🔒 Seguridad
+## Seguridad
 
-- ✅ HTTPS (en producción)
-- ✅ Contraseñas hasheadas con bcrypt
-- ✅ CORS configurado
-- ✅ Rate limiting (considerado)
-- ✅ Headers de seguridad en Nginx
-- ✅ Variables de entorno protegidaselezzi
+- HTTPS (en producción)
+- Contraseñas hasheadas con bcrypt
+- CORS configurado
+- Rate limiting (considerado)
+- Headers de seguridad en Nginx
+- Variables de entorno protegidaselezzi
 
-## 🐛 Reportar Problemas
+## Reportar Problemas
 
 Encontraste un bug? Por favor, abre un issue con:
 
@@ -215,7 +215,7 @@ Encontraste un bug? Por favor, abre un issue con:
 - Pasos para reproducir
 - Entorno (OS, Node version, etc)
 
-## 📝 Notas de Desarrollo
+## Notas de Desarrollo
 
 - Usar TypeScript strict mode
 - Seguir estilos de SOLID y MVC
@@ -224,7 +224,7 @@ Encontraste un bug? Por favor, abre un issue con:
 - Soft deletes por defecto
 - Transacciones para operaciones complejas
 
-## 📅 Timeline de Desarrollo
+## Timeline de Desarrollo
 
 ### Sprint 1: Backend (Semana 1)
 - [x] Setup y BD
@@ -244,7 +244,7 @@ Encontraste un bug? Por favor, abre un issue con:
 - [ ] Infraestructura
 - [ ] Despliegue
 
-## 📞 Soporte
+## Soporte
 
 Para soporte, contactar a: `Team-AI@consultora.com`
 

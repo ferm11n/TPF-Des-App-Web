@@ -25,13 +25,13 @@ const dataSource = new DataSource({
 async function updatePassword(targetUsername: string, newPassword: string) {
   try {
     await dataSource.initialize();
-    console.log('✅ Conectado a la BD');
+    console.log('Conectado a la BD');
 
     const userRepository = dataSource.getRepository(User);
     const user = await userRepository.findOne({ where: { username: targetUsername } });
     
     if (!user) {
-      console.log(`❌ Usuario "${targetUsername}" no encontrado`);
+      console.log(`Usuario "${targetUsername}" no encontrado`);
       process.exit(1);
     }
 
@@ -39,12 +39,12 @@ async function updatePassword(targetUsername: string, newPassword: string) {
     user.password = hashedPassword;
     await userRepository.save(user);
     
-    console.log('✅ Contraseña actualizada correctamente');
-    console.log(`📝 Usuario: ${targetUsername}`);
-    console.log(`🔐 Contraseña: ${newPassword}`);
+    console.log('Contraseña actualizada correctamente');
+    console.log(`Usuario: ${targetUsername}`);
+    console.log(`Contraseña: ${newPassword}`);
 
   } catch (error) {
-    console.error('❌ Error:', error);
+    console.error('Error:', error);
   } finally {
     await dataSource.destroy();
   }
