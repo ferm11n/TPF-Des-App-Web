@@ -56,18 +56,20 @@ async function bootstrap() {
     forbidNonWhitelisted: true 
   }));
 
-  //Configurar Swagger
-  const config = new DocumentBuilder()
-    .setTitle('Sistema de Gestión de Proyectos')
-    .setDescription(
-      'API REST para la gestión de proyectos, clientes y tareas',
-    )
-    .setVersion('1.0.0')
-    .addBearerAuth()
-    .build();
+  //Configurar Swagger SOLO si no estamos en producción
+  if (process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('Sistema de Gestión de Proyectos')
+      .setDescription(
+        'API REST para la gestión de proyectos, clientes y tareas',
+      )
+      .setVersion('1.0.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   // Render/Fly/Heroku inyectan PORT; en local cae a APP_PORT o 3000.
   const port = process.env.PORT || process.env.APP_PORT || 3000;
