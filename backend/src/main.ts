@@ -71,11 +71,12 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
-  // Render/Fly/Heroku inyectan PORT; en local cae a APP_PORT o 3000.
   const port = process.env.PORT || process.env.APP_PORT || 3000;
   await app.listen(port, () => {
     console.log(`Server andando en http://localhost:${port}`);
-    console.log(`API Docs dispoible en http://localhost:${port}/api/docs`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`API Docs dispoible en http://localhost:${port}/api/docs`);
+    }
   });
 }
 

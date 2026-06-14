@@ -115,7 +115,7 @@ cd backend
 npm install
 npm run dev
 # API disponible en http://localhost:3000
-# Docs en http://localhost:3000/api/docs
+# Docs en http://localhost:3000/api/docs (Deshabilitado en producción por seguridad)
 ```
 
 ### 4. Frontend (en otra terminal)
@@ -166,6 +166,12 @@ pm2 save
 docker-compose -f infra/docker-compose.yml build
 docker-compose -f infra/docker-compose.yml up -d
 ```
+
+> **Nota importante sobre puertos:** Al ejecutar con Docker Compose, todo el ecosistema (Frontend, Backend y BD) se unifica bajo el proxy de Nginx, el cual expone dos puertos de acceso:
+> 1. **HTTP (Puerto 8080):** Accesible en **http://localhost:8080**
+> 2. **HTTPS (Puerto 443):** Accesible en **https://localhost** *(Importante: utiliza un certificado de desarrollo, por lo que tu navegador advertirá que la conexión no es privada. Puedes darle a "Avanzado -> Proceder" con total seguridad).*
+> 
+> *La documentación de Swagger (`/api/docs`) se deshabilita automáticamente bajo este entorno de producción por políticas de seguridad.*
 
 ### Opción 3: Producción con HTTPS
 

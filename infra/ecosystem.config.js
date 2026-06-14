@@ -10,7 +10,7 @@ module.exports = {
         NODE_ENV: 'production',
         APP_PORT: 3000,
         DB_HOST: process.env.DB_HOST || 'localhost',
-        DB_PORT: process.env.DB_PORT || 5432,
+        DB_PORT: process.env.DB_PORT || 5433,
         DB_USERNAME: process.env.DB_USERNAME || 'atlas_admin',
         DB_PASSWORD: process.env.DB_PASSWORD || 'atlas_pass',
         DB_NAME: process.env.DB_NAME || 'proyecto_gestestion',
