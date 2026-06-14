@@ -18,15 +18,15 @@ services:
     image: postgres:15-alpine
     container_name: atlas-postgres
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: atlas_admin
+      POSTGRES_PASSWORD: atlas_pass
       POSTGRES_DB: proyecto_gestestion
     ports:
       - '5433:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      test: ['CMD-SHELL', 'pg_isready -U atlas_admin']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -42,8 +42,8 @@ services:
       APP_PUBLIC_URL: http://localhost
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_USERNAME: atlas_admin
+      DB_PASSWORD: atlas_pass
       DB_NAME: proyecto_gestestion
       DB_SSL: 'false'
       JWT_SECRET: ${JWT_SECRET:-dev-secret-cambiar-en-produccion}

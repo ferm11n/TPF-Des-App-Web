@@ -14,7 +14,7 @@ bcrypt.hash(process.argv[1], 10).then(h => console.log(h));
 " "$PASSWORD")
 
 # Upsert via psql en el container postgres
-docker exec atlas-postgres psql -U postgres -d proyecto_gestestion -c "
+docker exec atlas-postgres psql -U atlas_admin -d proyecto_gestestion -c "
 INSERT INTO users (id, username, password, role, status, \"createdAt\", \"updatedAt\")
 VALUES (gen_random_uuid(), '$USERNAME', '$HASH', '$ROLE', 'Activo', NOW(), NOW())
 ON CONFLICT (username) DO UPDATE
