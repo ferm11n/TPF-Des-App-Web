@@ -129,13 +129,15 @@ npm start
 
 ## Credenciales de Prueba
 
-Usuario por defecto creado por migrations (pendiente implementar):
+Las credenciales se generan automáticamente mediante el script de seedeo para los 3 roles:
 
+```bash
+./infra/seed-admin.sh
+./infra/seed-admin.sh manager_demo manager123 manager
+./infra/seed-admin.sh user_demo user123 user
 ```
-Usuario: admin
-Contraseña: password123
-Rol: admin
-```
+
+*(Usuarios creados: `admin` con clave `password123`, `manager_demo` con clave `manager123`, y `user_demo` con clave `user123`)*
 
 ## Documentación
 

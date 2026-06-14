@@ -24,7 +24,7 @@ Backend REST API desarrollado con **NestJS** para el Sistema de Gestión de Proy
 
 3. Configurar base de datos (crear schema):
    ```sql
-   CREATE DATABASE proyecto_tpf;
+   CREATE DATABASE proyecto_gestestion;
    ```
 
 ## Scripts Disponibles
@@ -104,7 +104,8 @@ Una vez que el servidor esté corriendo, acceder a: `http://localhost:3000/api/d
 - **Soft Deletes**: @DeleteDateColumn de TypeORM
 - **Relaciones Contextuales**: Integridad referencial en BD
 - **Transacciones**: Operaciones ACID con TypeORM
-- **Documentación Swagger**: Todos los endpoints documentados
+- **Patrón de Streams**: Exportación de CSV mediante pipelines para optimizar el consumo de memoria RAM (soporte para grandes volúmenes de datos).
+- **Documentación Swagger**: Todos los endpoints documentados (deshabilitado automáticamente en entorno de producción por seguridad).
 
 ## Información de Seguridad
 

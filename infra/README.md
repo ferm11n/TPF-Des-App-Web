@@ -6,7 +6,7 @@ Stack completo del sistema corriendo con `docker compose`. Cumple con las tecnol
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Browser → http://localhost                                  │
+│  Browser → http://localhost:8080                             │
 └──────────────────────────────┬───────────────────────────────┘
                                │
                                ▼
@@ -36,10 +36,15 @@ Stack completo del sistema corriendo con `docker compose`. Cumple con las tecnol
 
 ## Cómo levantarlo
 
-Desde el **root del repo**:
+Desde el **usuario del repo**:
 
 ```bash
 docker compose -f infra/docker-compose.yml up --build
+```
+
+si tiene una version mas antigua:
+```
+docker-compose -f infra/docker-compose.yml up --build 
 ```
 
 Primer arranque tarda ~5 min (build de imágenes). Luego `up` sin `--build` arranca en ~10 segundos.
@@ -48,21 +53,28 @@ Una vez levantado:
 
 | URL | Qué |
 |---|---|
-| http://localhost | Frontend Angular |
-| http://localhost/api/health | Backend health (vía nginx proxy) |
-| http://localhost/api/auth/login | API login (POST) |
-| `localhost:5433` | Postgres (mismo puerto que el dev local — útil para `psql`) |
+| http://localhost:8080 | Frontend Angular |
+| http://localhost:8080/api/health | Backend health (vía nginx proxy) |
+| http://localhost:8080/api/auth/login | API login (POST) |
+| `localhost:5433` | Postgres (Usuario: `atlas_admin` / Pass: `atlas_pass`) |
 
 ## Detener
 
 ```bash
 docker compose -f infra/docker-compose.yml down
 ```
+```bash
+docker-compose -f infra/docker-compose.yml down -v
+```
 
 Para borrar también los datos de Postgres (volumen):
 
 ```bash
 docker compose -f infra/docker-compose.yml down -v
+```
+
+```bash
+docker-compose -f infra/docker-compose.yml down -v
 ```
 
 ## Crear los usuarios iniciales
@@ -82,7 +94,7 @@ Con el stack arriba, desde otra terminal en el root del repo:
 
 El script genera el hash bcrypt usando el `bcrypt` del container backend y hace upsert en la DB. Es idempotente: si el username ya existe actualiza el password y el rol.
 
-Luego entrás a http://localhost con cualquiera de esos pares para ver el RBAC en acción (admin ve "Usuarios", manager y user no).
+Luego entrás a http://localhost:8080 con cualquiera de esos pares para ver el RBAC en acción (admin ve "Usuarios", manager y user no).
 
 ## Servicios y puertos
 
@@ -90,7 +102,7 @@ Luego entrás a http://localhost con cualquiera de esos pares para ver el RBAC e
 |---|---|---|---|---|
 | Postgres | `atlas-postgres` | `postgres:15-alpine` | 5433 | 5432 |
 | Backend | `atlas-backend` | build local (`Dockerfile.backend`) | — (interno) | 3000 |
-| Nginx | `atlas-nginx` | build local (`Dockerfile.frontend`) | 80 | 80 |
+| Nginx | `atlas-nginx` | build local (`Dockerfile.frontend`) | 8080 | 80 |
 
 El backend NO expone puerto al host: solo nginx lo hace, y proxy a `/api`. Eso reduce superficie.
 

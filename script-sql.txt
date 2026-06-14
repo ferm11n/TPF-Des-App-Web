@@ -1,41 +1,106 @@
-CREATE TYPE estados_usuarios AS ENUM ('ACTIVO','BAJA');
-CREATE TYPE estados_clientes AS ENUM ('ACTIVO','BAJA');
-CREATE TYPE estados_proyectos AS ENUM ('ACTIVO','FINALIZADO','BAJA');
-CREATE TYPE estados_tareas AS ENUM ('PENDIENTE','FINALIZADA','BAJA');
+--
+-- PostgreSQL database schema para Sistema de Gestión de Proyectos
+-- Generado automáticamente desde el entorno de Docker
+--
 
-CREATE TABLE usuarios (
-    id SERIAL PRIMARY KEY,
-    nombre TEXT NOT NULL UNIQUE,
-    clave TEXT NOT NULL,
-    estado estados_usuarios NOT NULL
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;
+
+-- Enums
+CREATE TYPE public.audit_log_action_enum AS ENUM ('created', 'updated', 'deleted', 'restored', 'login_blocked');
+CREATE TYPE public.audit_log_entitytype_enum AS ENUM ('User', 'Client', 'Project', 'Task', 'ClientContact', 'Milestone');
+CREATE TYPE public.client_contacts_type_enum AS ENUM ('phone', 'email');
+CREATE TYPE public.clients_status_enum AS ENUM ('Activo', 'Baja');
+CREATE TYPE public.milestones_status_enum AS ENUM ('Activa', 'Cumplida', 'Baja');
+CREATE TYPE public.projects_status_enum AS ENUM ('Activo', 'Finalizado', 'Baja');
+CREATE TYPE public.tasks_status_enum AS ENUM ('Pendiente', 'Finalizado', 'Baja');
+CREATE TYPE public.users_role_enum AS ENUM ('admin', 'manager', 'user');
+CREATE TYPE public.users_status_enum AS ENUM ('Activo', 'Baja');
+
+-- Tables
+CREATE TABLE public.audit_log (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL PRIMARY KEY,
+    "entityType" public.audit_log_entitytype_enum NOT NULL,
+    "entityId" character varying(64) NOT NULL,
+    action public.audit_log_action_enum NOT NULL,
+    changes jsonb,
+    "userId" uuid,
+    username character varying(100),
+    "createdAt" timestamp without time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE clientes (
-    id SERIAL PRIMARY KEY,
-    nombre TEXT NOT NULL UNIQUE,
-    estado estados_clientes NOT NULL
+CREATE TABLE public.clients (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL PRIMARY KEY,
+    name character varying(150) NOT NULL,
+    status public.clients_status_enum DEFAULT 'Activo'::public.clients_status_enum NOT NULL,
+    "createdAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "deletedAt" timestamp without time zone
 );
 
-CREATE TABLE proyectos (
-    id SERIAL PRIMARY KEY,
-    nombre TEXT NOT NULL UNIQUE,
-    estado estados_proyectos NOT NULL,
-    id_cliente INT,
-    CONSTRAINT fk_proyectos_cliente
-        FOREIGN KEY (id_cliente)
-        REFERENCES clientes (id)
+CREATE TABLE public.client_contacts (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL PRIMARY KEY,
+    type public.client_contacts_type_enum NOT NULL,
+    value character varying(100) NOT NULL,
+    "createdAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "clientId" uuid REFERENCES public.clients(id) ON DELETE CASCADE
 );
 
-CREATE TABLE tareas (
-    id SERIAL PRIMARY KEY,
-    descripcion TEXT NOT NULL,
-    estado estados_tareas NOT NULL,
-    id_proyecto INT NOT NULL,
-    CONSTRAINT fk_tareas_proyecto
-        FOREIGN KEY (id_proyecto)
-        REFERENCES proyectos (id)
+CREATE TABLE public.projects (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL PRIMARY KEY,
+    name character varying(150) NOT NULL,
+    description text,
+    status public.projects_status_enum DEFAULT 'Activo'::public.projects_status_enum NOT NULL,
+    "targetCompletionDate" timestamp without time zone,
+    "createdAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "deletedAt" timestamp without time zone,
+    "clientId" uuid REFERENCES public.clients(id) ON DELETE RESTRICT
 );
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE TABLE public.milestones (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL PRIMARY KEY,
+    name character varying(100) NOT NULL,
+    description text,
+    "targetDate" date,
+    status public.milestones_status_enum DEFAULT 'Activa'::public.milestones_status_enum NOT NULL,
+    "projectId" uuid NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
+    "createdAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "deletedAt" timestamp without time zone
+);
 
-insert into usuarios (nombre, clave, estado) values ('usuario', crypt('clave', gen_salt('bf', 10)), 'ACTIVO')
+CREATE TABLE public.tasks (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL PRIMARY KEY,
+    description text NOT NULL,
+    status public.tasks_status_enum DEFAULT 'Pendiente'::public.tasks_status_enum NOT NULL,
+    "milestoneId" uuid REFERENCES public.milestones(id) ON DELETE SET NULL,
+    "createdAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "deletedAt" timestamp without time zone,
+    "projectId" uuid REFERENCES public.projects(id) ON DELETE CASCADE
+);
+
+CREATE TABLE public.users (
+    id uuid DEFAULT public.uuid_generate_v4() NOT NULL PRIMARY KEY,
+    username character varying(100) NOT NULL UNIQUE,
+    password character varying(255) NOT NULL,
+    status public.users_status_enum DEFAULT 'Activo'::public.users_status_enum NOT NULL,
+    role public.users_role_enum DEFAULT 'user'::public.users_role_enum NOT NULL,
+    "avatarUrl" character varying(1024),
+    "firstName" character varying(50),
+    "lastName" character varying(50),
+    email character varying(255) UNIQUE,
+    phone character varying(30),
+    bio character varying(200),
+    "createdAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "deletedAt" timestamp without time zone
+);
+
+CREATE INDEX "IDX_7253c576c9bcaf94fe064341dd" ON public.audit_log USING btree ("entityType", "entityId");
+
+-- Admin Seed (Contraseña: password123)
+-- El hash generado es para 'password123' con 10 rondas de salt usando bcrypt
+INSERT INTO public.users (id, username, password, role, status, "createdAt", "updatedAt")
+VALUES (public.uuid_generate_v4(), 'admin', '$2b$10$w095VpYlWkP1wS4P9T/9L.5x/EaNfO6cR9fL5A4W6D4g5nL9V/xOC', 'admin', 'Activo', NOW(), NOW());
