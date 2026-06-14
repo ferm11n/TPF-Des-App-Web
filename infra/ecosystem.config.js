@@ -16,6 +16,7 @@ module.exports = {
         DB_NAME: process.env.DB_NAME || 'proyecto_gestestion',
         JWT_SECRET: process.env.JWT_SECRET || 'change-me-in-production',
         CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost',
+        STORAGE_DRIVER: process.env.STORAGE_DRIVER || 'local',
       },
       error_file: './logs/backend-error.log',
       out_file: './logs/backend-out.log',
